@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PukurBondhu (পুকুরবন্ধু) — Android UI/UX Design System & Interactive Prototype</title>
+  <link rel="stylesheet" href="./assets/fonts.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="workbench" class="workbench">
+    <!-- Top Studio Control Bar (Workbench only, clearly separated from Android Frame) -->
+    <header class="wb-topbar" role="banner">
+      <div class="wb-brand">
+        <span id="wb-logo-slot"></span>
+        <div>
+          <div class="wb-title">পুকুরবন্ধু <span class="wb-en">PukurBondhu</span></div>
+          <div class="wb-subtitle">Quiet Luxury Agritech · Android Native UI/UX &amp; Design System</div>
+        </div>
+      </div>
+
+      <div class="wb-mode-tabs" role="tablist" aria-label="Workbench Mode">
+        <button class="wb-tab is-active" data-mode="prototype" role="tab" aria-selected="true">
+          Interactive Prototype
+        </button>
+        <button class="wb-tab" data-mode="design-system" role="tab" aria-selected="false">
+          Design System &amp; Figma Pages (00–16)
+        </button>
+        <button class="wb-tab" data-mode="screen-atlas" role="tab" aria-selected="false">
+          Screen Atlas (S01–S29 + 21 Edge States)
+        </button>
+      </div>
+
+      <div class="wb-controls">
+        <label class="wb-control">
+          <span>Device</span>
+          <select id="ctrl-device" aria-label="Android Frame Size">
+            <option value="393x852" selected>Primary · 393×852</option>
+            <option value="360x800">Compact · 360×800</option>
+            <option value="412x915">Large · 412×915</option>
+          </select>
+        </label>
+        <label class="wb-control">
+          <span>Persona</span>
+          <select id="ctrl-persona" aria-label="Target User Persona">
+            <option value="owner" selected>মালিক (Owner)</option>
+            <option value="manager">ম্যানেজার (Manager)</option>
+            <option value="worker">কর্মী (Worker)</option>
+            <option value="accountant">হিসাবরক্ষক (Accountant)</option>
+          </select>
+        </label>
+        <label class="wb-control">
+          <span>Sync</span>
+          <select id="ctrl-sync" aria-label="Sync and Network State">
+            <option value="synced" selected>Synced (Online)</option>
+            <option value="local">Saved Locally</option>
+            <option value="pending">Waiting to Sync (3)</option>
+            <option value="syncing">Syncing...</option>
+            <option value="offline">Offline Mode</option>
+            <option value="failed">Sync Failed</option>
+            <option value="conflict">Conflict Needs Review</option>
+          </select>
+        </label>
+        <button id="ctrl-lang" class="wb-pill-btn" type="button" title="Toggle Language">বাংলা / EN</button>
+      </div>
+    </header>
+
+    <!-- Prototype Workspace -->
+    <main id="view-prototype" class="wb-main">
+      <!-- Left Rail: Flows A-F & Quick Screen Jump -->
+      <aside class="wb-sidebar" aria-label="Prototype Flows and Screen Navigator">
+        <div class="wb-side-section">
+          <div class="wb-side-heading">Interactive Flows (A–F)</div>
+          <div id="flow-list" class="wb-flow-list"></div>
+        </div>
+
+        <div class="wb-side-section">
+          <div class="wb-side-heading">Screen Inventory (S01–S29)</div>
+          <div class="wb-screen-search">
+            <input id="screen-jump-search" type="search" placeholder="Search screen ID or title..." />
+          </div>
+          <div id="screen-nav-list" class="wb-screen-nav"></div>
+        </div>
+      </aside>
+
+      <!-- Center: Android Device Frame -->
+      <section class="wb-stage" aria-label="Android Device Preview">
+        <div id="flow-banner" class="flow-banner hidden"></div>
+
+        <div id="android-bezel" class="android-bezel size-393x852">
+          <!-- Simulated Android Hardware Frame -->
+          <div id="android-viewport" class="android-viewport">
+            <!-- Android Status Bar -->
+            <div class="android-statusbar" id="android-statusbar">
+              <span class="sb-time">10:57</span>
+              <div class="sb-camera-dot" aria-hidden="true"></div>
+              <div class="sb-indicators">
+                <span id="sb-net-badge" class="sb-net">4G</span>
+                <span class="sb-battery">88%</span>
+              </div>
+            </div>
+
+            <!-- App Screen Content Mount -->
+            <div id="app-screen-mount" class="app-screen-mount"></div>
+
+            <!-- App Bottom Navigation Mount -->
+            <nav id="app-bottom-nav" class="app-bottom-nav hidden" aria-label="Primary Navigation"></nav>
+
+            <!-- Modal / Bottom Sheet / Dialog Mount -->
+            <div id="app-overlay-mount" class="app-overlay-mount hidden"></div>
+
+            <!-- Snackbar / Toast Mount -->
+            <div id="app-toast-mount" class="app-toast-mount hidden" role="status" aria-live="polite"></div>
+
+            <!-- Android Gesture Navigation Bar -->
+            <div class="android-gesturebar" aria-hidden="true">
+              <span class="gesture-pill"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Rail: Live Spec & Context Inspector -->
+      <aside class="wb-inspector" aria-label="Screen Specification and UX Inspector">
+        <div id="inspector-content"></div>
+      </aside>
+    </main>
+
+    <!-- Design System & Figma Pages (00-16) View -->
+    <main id="view-design-system" class="wb-ds-main hidden">
+      <aside class="wb-ds-nav" id="ds-page-nav" aria-label="Figma Design File Pages"></aside>
+      <section class="wb-ds-canvas" id="ds-page-canvas"></section>
+    </main>
+
+    <!-- Screen Atlas View (All Screens + All 21 Edge States Side by Side) -->
+    <main id="view-screen-atlas" class="wb-atlas-main hidden">
+      <div class="atlas-header">
+        <div>
+          <h1>Complete Android Screen Atlas &amp; Edge-State Matrix</h1>
+          <p>Every screen frame (S01–S29) and all 21 mandatory empty, error, offline, sync, and permission states rendered in 393×852 Android frames. Click any card to open it interactively.</p>
+        </div>
+        <div id="atlas-filters" class="atlas-filters"></div>
+      </div>
+      <div id="atlas-grid" class="atlas-grid"></div>
+    </main>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

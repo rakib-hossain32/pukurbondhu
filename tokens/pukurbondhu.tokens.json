@@ -1,0 +1,107 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "meta": {
+    "name": "PukurBondhu Signature Design Tokens",
+    "version": "2.0.0",
+    "platform": "Android (React Native + Expo)",
+    "aesthetic": "Quiet Luxury + Future-Forward Agritech + Signature Minimalism"
+  },
+  "color": {
+    "brand": {
+      "deepTeal": { "value": "#0B6657", "type": "color" },
+      "deepTealLight": { "value": "#0D7262", "type": "color" },
+      "deepTealPressed": { "value": "#084E42", "type": "color" },
+      "forestText": { "value": "#174A3E", "type": "color" },
+      "paleGreen": { "value": "#E8F3EE", "type": "color" },
+      "softSurface": { "value": "#F4F8F6", "type": "color" },
+      "warmAccent": { "value": "#D99C2B", "type": "color" },
+      "warmAccentSoft": { "value": "#FBF4E6", "type": "color" },
+      "error": { "value": "#A33D36", "type": "color" },
+      "errorSoft": { "value": "#F9ECEB" }
+    },
+    "neutral": {
+      "bgMain": { "value": "#FAFBF9", "type": "color" },
+      "surfaceWhite": { "value": "#FFFFFF", "type": "color" },
+      "surfaceSubtle": { "value": "#EEF3F0", "type": "color" },
+      "textPrimary": { "value": "#174A3E", "type": "color" },
+      "textBody": { "value": "#243B35", "type": "color" },
+      "textSecondary": { "value": "#66746E", "type": "color" },
+      "textMuted": { "value": "#8A9691", "type": "color" },
+      "border": { "value": "#E3EAE5", "type": "color" },
+      "borderStrong": { "value": "#C7D5CD", "type": "color" },
+      "focusRing": { "value": "#0B6657", "type": "color" }
+    },
+    "semantic": {
+      "positive": { "value": "#0B6657", "type": "color" },
+      "positiveSurface": { "value": "#E8F3EE", "type": "color" },
+      "warning": { "value": "#9B6A12", "type": "color" },
+      "warningSurface": { "value": "#FBF4E6", "type": "color" },
+      "danger": { "value": "#A33D36", "type": "color" },
+      "dangerSurface": { "value": "#F9ECEB", "type": "color" },
+      "offline": { "value": "#4A5953", "type": "color" },
+      "offlineSurface": { "value": "#EEF3F0", "type": "color" }
+    }
+  },
+  "typography": {
+    "fontFamily": {
+      "bengali": { "value": "Noto Sans Bengali", "type": "fontFamily" },
+      "latin": { "value": "Inter", "type": "fontFamily" },
+      "webPrimaryStack": { "value": "'Noto Sans Bengali', 'Inter', sans-serif", "type": "fontFamily" }
+    },
+    "scale": {
+      "display": { "fontSize": 26, "lineHeight": 36, "fontWeight": "700" },
+      "h1": { "fontSize": 22, "lineHeight": 32, "fontWeight": "700" },
+      "h2": { "fontSize": 18, "lineHeight": 26, "fontWeight": "600" },
+      "h3": { "fontSize": 16, "lineHeight": 24, "fontWeight": "600" },
+      "body": { "fontSize": 16, "lineHeight": 25, "fontWeight": "400" },
+      "bodySm": { "fontSize": 14, "lineHeight": 21, "fontWeight": "400" },
+      "label": { "fontSize": 14, "lineHeight": 20, "fontWeight": "600" },
+      "caption": { "fontSize": 12, "lineHeight": 18, "fontWeight": "500" },
+      "metricLg": { "fontSize": 30, "lineHeight": 36, "fontWeight": "700" },
+      "metricMd": { "fontSize": 20, "lineHeight": 26, "fontWeight": "700" }
+    }
+  },
+  "spacing": {
+    "xs": { "value": 4, "type": "dimension" },
+    "sm": { "value": 8, "type": "dimension" },
+    "md": { "value": 12, "type": "dimension" },
+    "lg": { "value": 16, "type": "dimension" },
+    "xl": { "value": 20, "type": "dimension" },
+    "2xl": { "value": 24, "type": "dimension" },
+    "3xl": { "value": 32, "type": "dimension" },
+    "4xl": { "value": 48, "type": "dimension" }
+  },
+  "radius": {
+    "sm": { "value": 10, "type": "dimension" },
+    "md": { "value": 14, "type": "dimension" },
+    "button": { "value": 15, "type": "dimension" },
+    "squircle": { "value": 17, "type": "dimension" },
+    "lg": { "value": 18, "type": "dimension" },
+    "xl": { "value": 22, "type": "dimension" },
+    "sheet": { "value": 24, "type": "dimension" },
+    "pill": { "value": 999, "type": "dimension" }
+  },
+  "motion": {
+    "pressMs": { "value": 140, "type": "duration" },
+    "sheetEnterMs": { "value": 200, "type": "duration" },
+    "fadeMs": { "value": 150, "type": "duration" },
+    "easing": { "value": "cubic-bezier(0.22, 1, 0.36, 1)", "type": "cubicBezier" }
+  },
+  "touchTarget": {
+    "minHeight": { "value": 48, "type": "dimension" },
+    "minWidth": { "value": 48, "type": "dimension" },
+    "buttonPrimaryHeight": { "value": 52, "type": "dimension" },
+    "buttonCompactHeight": { "value": 44, "type": "dimension" },
+    "inputHeight": { "value": 52, "type": "dimension" }
+  },
+  "android": {
+    "frames": {
+      "compact": { "width": 360, "height": 800 },
+      "primary": { "width": 393, "height": 852 },
+      "large": { "width": 412, "height": 915 }
+    },
+    "bottomNavHeight": 68,
+    "statusBarHeight": 28,
+    "gestureBarInset": 20
+  }
+}

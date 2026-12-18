@@ -1,0 +1,69 @@
+import { ZodError } from "zod";
+import { Prisma } from "../../../generated/prisma/client.js";
+import { AppError } from "../errors/app-error.js";
+import { logger } from "../logging/logger.js";
+export function errorHandlerMiddleware(err, req, res, _next) {
+    const requestId = req.requestId ?? "req-unknown";
+    if (err instanceof AppError) {
+        res.status(err.statusCode).json({
+            code: err.code,
+            message: err.message,
+            ...(err.fieldErrors ? { fieldErrors: err.fieldErrors } : {}),
+            ...(err.details !== undefined ? { details: err.details } : {}),
+            requestId,
+        });
+        return;
+    }
+    if (err instanceof ZodError) {
+        const fieldErrors = {};
+        for (const issue of err.issues) {
+            const key = issue.path.join(".") || "body";
+            fieldErrors[key] = issue.message;
+        }
+        res.status(422).json({
+            code: "VALIDATION_ERROR",
+            message: "প্রদত্ত তথ্য সঠিক নয়। অনুগ্রহ করে সব ঘর যাচাই করুন।",
+            fieldErrors,
+            requestId,
+        });
+        return;
+    }
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+        if (err.code === "P2002") {
+            res.status(409).json({
+                code: "UNIQUE_CONFLICT",
+                message: "এই তথ্যটি ইতিমধ্যে সংরক্ষিত রয়েছে।",
+                requestId,
+            });
+            return;
+        }
+        if (err.code === "P2003" || err.code === "P2025") {
+            res.status(404).json({
+                code: "REFERENCE_NOT_FOUND",
+                message: "সংশ্লিষ্ট রেকর্ড পাওয়া যায়নি।",
+                requestId,
+            });
+            return;
+        }
+    }
+    const errMsg = err instanceof Error ? err.message : "Unknown error";
+    if (errMsg.includes("append-only and cannot be modified or deleted")) {
+        res.status(403).json({
+            code: "AUDIT_IMMUTABLE",
+            message: "Audit records are append-only and immutable.",
+            requestId,
+        });
+        return;
+    }
+    logger.error("unhandled_server_error", {
+        requestId,
+        path: req.originalUrl,
+        error: errMsg,
+    });
+    res.status(500).json({
+        code: "INTERNAL_ERROR",
+        message: "সার্ভারে একটি অপ্রত্যাশিত ত্রুটি ঘটেছে।",
+        requestId,
+    });
+}
+//# sourceMappingURL=error-handler.js.map

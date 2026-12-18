@@ -1,0 +1,13 @@
+<svg class="bnav-backdrop-svg" viewBox="0 0 393 68" preserveAspectRatio="none" aria-hidden="true">
+      <path
+        d="M0,1 L142,1 C162,1 163,44 196.5,44 C230,44 231,1 251,1 L393,1 L393,68 L0,68 Z"
+        fill="#FFFFFF"
+      />
+      <path
+        d="M0,1 L142,1 C162,1 163,44 196.5,44 C230,44 231,1 251,1 L393,1"
+        fill="none"
+        stroke="#E3EAE5"
+        stroke-width="1"
+        vector-effect="non-scaling-stroke"
+      />
+    </svg>

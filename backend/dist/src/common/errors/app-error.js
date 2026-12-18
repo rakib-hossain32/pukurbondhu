@@ -1,0 +1,45 @@
+export class AppError extends Error {
+    statusCode;
+    code;
+    fieldErrors;
+    details;
+    constructor(statusCode, code, message, options) {
+        super(message);
+        this.name = "AppError";
+        this.statusCode = statusCode;
+        this.code = code;
+        this.fieldErrors = options?.fieldErrors;
+        this.details = options?.details;
+    }
+}
+export class ValidationError extends AppError {
+    constructor(message = "তথ্য যাচাইয়ে ত্রুটি রয়েছে।", fieldErrors) {
+        super(422, "VALIDATION_ERROR", message, { fieldErrors });
+    }
+}
+export class UnauthorizedError extends AppError {
+    constructor(message = "অনুমোদিত সেশন প্রয়োজন।", code = "UNAUTHORIZED") {
+        super(401, code, message);
+    }
+}
+export class ForbiddenError extends AppError {
+    constructor(message = "এই কাজের অনুমতি আপনার নেই।", code = "FORBIDDEN") {
+        super(403, code, message);
+    }
+}
+export class NotFoundError extends AppError {
+    constructor(message = "নির্ধারিত তথ্য পাওয়া যায়নি।") {
+        super(404, "NOT_FOUND", message);
+    }
+}
+export class ConflictError extends AppError {
+    constructor(message = "তথ্যে সংস্করণ বিরোধ বা ডুপ্লিকেট পাওয়া গেছে।", details) {
+        super(409, "CONFLICT", message, { details });
+    }
+}
+export class InsufficientStockError extends AppError {
+    constructor(message = "মজুদের চেয়ে বেশি খাদ্য ব্যবহার করা যাবে না।") {
+        super(422, "INSUFFICIENT_STOCK", message);
+    }
+}
+//# sourceMappingURL=app-error.js.map

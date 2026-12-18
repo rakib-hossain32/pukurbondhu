@@ -1,0 +1,36 @@
+import { rateLimit } from "express-rate-limit";
+
+const isTestEnv = process.env.NODE_ENV === "test";
+
+export const mobileOtpRateLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: isTestEnv ? 50 : 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    code: "RATE_LIMITED",
+    message: "অতিরিক্ত ওটিপি অনুরোধ। কিছুক্ষণ পর আবার চেষ্টা করুন।",
+  },
+});
+
+export const adminAuthRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isTestEnv ? 60 : 15,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    code: "RATE_LIMITED",
+    message: "Too many authentication attempts. Please retry later.",
+  },
+});
+
+export const apiGeneralRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: isTestEnv ? 500 : 180,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    code: "RATE_LIMITED",
+    message: "Rate limit exceeded.",
+  },
+});

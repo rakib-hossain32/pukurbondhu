@@ -1,0 +1,1338 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Core Ecosystem Enums (Mobile + Shared Platform)
+// ---------------------------------------------------------------------------
+
+enum FarmRole {
+  OWNER
+  MANAGER
+  WORKER
+  ACCOUNTANT
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DELETION_PENDING
+  DELETED
+}
+
+enum EntityStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum InviteStatus {
+  ACCEPTED
+  PENDING
+  REVOKED
+}
+
+enum CultureCycleStatus {
+  ACTIVE
+  CLOSED
+}
+
+enum AreaUnit {
+  DECIMAL
+  ACRE
+  HECTARE
+  BIGHA
+}
+
+enum WeightUnit {
+  G
+  KG
+}
+
+enum SpeciesCategory {
+  CARP
+  CATFISH
+  TILAPIA
+  SMALL_INDIGENOUS
+  OTHER
+}
+
+enum InventoryMovementType {
+  OPENING
+  PURCHASE
+  RETURN
+  TRANSFER_IN
+  CONSUMPTION
+  SPOILAGE
+  TRANSFER_OUT
+  ADJUSTMENT
+}
+
+enum PaymentStatus {
+  PAID
+  PARTIAL
+  DUE
+}
+
+enum PaymentMethod {
+  CASH
+  BKASH
+  NAGAD
+  BANK
+  OTHER
+}
+
+enum HarvestType {
+  PARTIAL
+  FINAL
+}
+
+enum FeedingSession {
+  MORNING
+  NOON
+  AFTERNOON
+  EVENING
+}
+
+enum WaterFlagStatus {
+  NORMAL
+  WARNING
+  CRITICAL
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum SyncOpType {
+  CREATE
+  UPDATE
+  VOID
+  ARCHIVE
+  TRANSFER
+  CLOSE_CYCLE
+}
+
+enum SyncOpStatus {
+  APPLIED
+  FAILED
+  CONFLICT
+}
+
+enum SubscriptionPlan {
+  FREE
+  TRIAL
+  STANDARD
+  PRO
+  TEAM
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+// ---------------------------------------------------------------------------
+// Admin & Governance Enums (Phase 12B)
+// ---------------------------------------------------------------------------
+
+enum AdminRoleCode {
+  SUPER_ADMIN
+  OPERATIONS_ADMIN
+  SUPPORT_AGENT
+  CONTENT_MANAGER
+  FINANCE_ADMIN
+}
+
+enum AdminAccountStatus {
+  ACTIVE
+  SUSPENDED
+  LOCKED
+}
+
+enum AuditResult {
+  SUCCESS
+  DENIED
+  FAILURE
+}
+
+enum SupportChannel {
+  APP_CHAT
+  EMAIL
+  PHONE
+}
+
+enum SupportPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum SupportTicketStatus {
+  OPEN
+  WAITING
+  IN_PROGRESS
+  SNOOZED
+  RESOLVED
+  CLOSED
+}
+
+enum SupportSenderType {
+  FARMER
+  ADMIN
+  SYSTEM
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENT
+  PARTIAL_NOT_CONFIGURED
+}
+
+enum DeletionRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXECUTED
+}
+
+enum BackupStatus {
+  VERIFIED
+  FAILED
+  NOT_CONFIGURED
+}
+
+// ---------------------------------------------------------------------------
+// Mobile User, Auth, Farm, Operations & Finance Models
+// ---------------------------------------------------------------------------
+
+model User {
+  id               String        @id @default(uuid()) @db.Uuid
+  phone            String        @unique
+  displayNameBn    String
+  displayNameEn    String
+  locale           String        @default("bn")
+  activeRole       FarmRole      @default(OWNER)
+  isLocalOnly      Boolean       @default(false)
+  status           AccountStatus @default(ACTIVE)
+  suspendedReason  String?
+  suspendedAt      DateTime?
+  lastActiveAt     DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  ownedFarms       Farm[]                  @relation("FarmOwner")
+  memberships      FarmMember[]
+  sessions         UserSession[]
+  notifications    Notification[]
+  auditEvents      AuditEvent[]
+  syncOperations   SyncOperation[]
+  supportTickets   SupportTicket[]
+  supportMessages  SupportTicketMessage[]
+  deletionRequests AccountDeletionRequest[]
+
+  @@index([status, createdAt])
+  @@index([lastActiveAt])
+  @@map("users")
+}
+
+model OtpChallenge {
+  id            String    @id @default(uuid()) @db.Uuid
+  phone         String
+  codeHash      String
+  purpose       String    @default("LOGIN")
+  attempts      Int       @default(0)
+  expiresAt     DateTime
+  consumedAt    DateTime?
+  requestIpHash String?
+  createdAt     DateTime  @default(now())
+
+  @@index([phone, createdAt])
+  @@map("otp_challenges")
+}
+
+model UserSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  deviceId         String
+  refreshTokenHash String    @unique
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  lastSeenAt       DateTime  @default(now())
+  createdAt        DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@map("user_sessions")
+}
+
+model Farm {
+  id          String       @id @default(uuid()) @db.Uuid
+  ownerUserId String       @db.Uuid
+  nameBn      String
+  nameEn      String
+  districtBn  String
+  upazilaBn   String
+  addressBn   String       @default("")
+  coordinates String?
+  farmTypeBn  String       @default("বাণিজ্যিক মিশ্র চাষ")
+  currency    String       @default("BDT")
+  status      EntityStatus @default(ACTIVE)
+  version     Int          @default(1)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  owner              User                 @relation("FarmOwner", fields: [ownerUserId], references: [id])
+  members            FarmMember[]
+  ponds              Pond[]
+  cultureCycles      CultureCycle[]
+  stockingEvents     StockingEvent[]
+  fishTransfers      FishTransfer[]
+  feedProducts       FeedProduct[]
+  feedPurchases      FeedPurchase[]
+  feedLogs           FeedLog[]
+  inventoryMovements InventoryMovement[]
+  waterQualityLogs   WaterQualityLog[]
+  mortalityLogs      MortalityLog[]
+  growthSamples      GrowthSample[]
+  expenses           Expense[]
+  harvests           Harvest[]
+  sales              Sale[]
+  payments           Payment[]
+  tasks              Task[]
+  approvals          Approval[]
+  notifications      Notification[]
+  auditEvents        AuditEvent[]
+  syncOperations     SyncOperation[]
+  attachments        Attachment[]
+  subscription       Subscription?
+  supportTickets     SupportTicket[]
+  supportAccessGrants SupportAccessGrant[]
+
+  @@index([ownerUserId, status])
+  @@index([districtBn, status])
+  @@index([createdAt])
+  @@map("farms")
+}
+
+model FarmMember {
+  id              String       @id @default(uuid()) @db.Uuid
+  farmId          String       @db.Uuid
+  userId          String?      @db.Uuid
+  nameBn          String
+  phone           String
+  role            FarmRole
+  inviteStatus    InviteStatus @default(PENDING)
+  invitedByUserId String?      @db.Uuid
+  status          EntityStatus @default(ACTIVE)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  farm       Farm              @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  user       User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  pondScopes MemberPondScope[]
+  cycles     CultureCycle[]
+  tasks      Task[]
+  approvals  Approval[]
+
+  @@unique([farmId, phone])
+  @@index([farmId, userId, status])
+  @@map("farm_members")
+}
+
+model MemberPondScope {
+  memberId        String   @db.Uuid
+  pondId          String   @db.Uuid
+  canFeed         Boolean  @default(true)
+  canWaterLog     Boolean  @default(true)
+  canMortality    Boolean  @default(true)
+  canCompleteTask Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  member FarmMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  pond   Pond       @relation(fields: [pondId], references: [id], onDelete: Cascade)
+
+  @@id([memberId, pondId])
+  @@map("member_pond_scope")
+}
+
+model Species {
+  id                String          @id @default(uuid()) @db.Uuid
+  code              String          @unique
+  nameBn            String
+  nameEn            String
+  scientificName    String
+  category          SpeciesCategory
+  referencePhMin    Decimal?        @db.Decimal(4, 2)
+  referencePhMax    Decimal?        @db.Decimal(4, 2)
+  referenceDoMinMgL Decimal?        @db.Decimal(5, 2)
+  advisoryNotesBn   String          @default("")
+  advisorySource    String          @default("DoF Bangladesh Reference (Non-Diagnostic)")
+  isPublished       Boolean         @default(true)
+  status            EntityStatus    @default(ACTIVE)
+  updatedByAdminId  String?         @db.Uuid
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  updatedByAdmin AdminAccount?   @relation(fields: [updatedByAdminId], references: [id], onDelete: SetNull)
+  stockingEvents StockingEvent[]
+
+  @@index([isPublished, status])
+  @@map("species")
+}
+
+model Pond {
+  id              String       @id @default(uuid()) @db.Uuid
+  farmId          String       @db.Uuid
+  nameBn          String
+  nameEn          String
+  areaValue       Decimal      @db.Decimal(12, 4)
+  areaUnit        AreaUnit     @default(DECIMAL)
+  areaDecimal     Decimal      @db.Decimal(12, 4)
+  waterDepthFt    Decimal?     @db.Decimal(8, 2)
+  pondTypeBn      String       @default("মাটির পুকুর")
+  cultureSystemBn String       @default("আধা-নিবিড়")
+  locationBn      String       @default("")
+  status          EntityStatus @default(ACTIVE)
+  version         Int          @default(1)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  farm             Farm              @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  memberScopes     MemberPondScope[]
+  cycles           CultureCycle[]
+  stockingEvents   StockingEvent[]
+  transfersOut     FishTransfer[]    @relation("TransferFromPond")
+  transfersIn      FishTransfer[]    @relation("TransferToPond")
+  feedLogs         FeedLog[]
+  waterQualityLogs WaterQualityLog[]
+  mortalityLogs    MortalityLog[]
+  growthSamples    GrowthSample[]
+  expenses         Expense[]
+  harvests         Harvest[]
+  sales            Sale[]
+  tasks            Task[]
+
+  @@index([farmId, status])
+  @@index([createdAt])
+  @@map("ponds")
+}
+
+model CultureCycle {
+  id                  String             @id @default(uuid()) @db.Uuid
+  farmId              String             @db.Uuid
+  pondId              String             @db.Uuid
+  nameBn              String
+  cultureMethodBn     String
+  speciesIds          String[]
+  speciesBn           String
+  speciesEn           String
+  responsibleMemberId String?            @db.Uuid
+  startDate           DateTime           @db.Date
+  expectedEndDate     DateTime?          @db.Date
+  actualEndDate       DateTime?          @db.Date
+  status              CultureCycleStatus @default(ACTIVE)
+  notesBn             String             @default("")
+  version             Int                @default(1)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  farm              Farm              @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  pond              Pond              @relation(fields: [pondId], references: [id], onDelete: Cascade)
+  responsibleMember FarmMember?       @relation(fields: [responsibleMemberId], references: [id], onDelete: SetNull)
+  stockingEvents    StockingEvent[]
+  transfersOut      FishTransfer[]    @relation("TransferFromCycle")
+  transfersIn       FishTransfer[]    @relation("TransferToCycle")
+  feedLogs          FeedLog[]
+  waterQualityLogs  WaterQualityLog[]
+  mortalityLogs     MortalityLog[]
+  growthSamples     GrowthSample[]
+  expenses          Expense[]
+  harvests          Harvest[]
+  sales             Sale[]
+
+  @@index([farmId, status])
+  @@index([pondId, status])
+  @@map("culture_cycles")
+}
+
+model StockingEvent {
+  id               String     @id @default(uuid()) @db.Uuid
+  farmId           String     @db.Uuid
+  pondId           String     @db.Uuid
+  cycleId          String     @db.Uuid
+  speciesId        String?    @db.Uuid
+  speciesBn        String
+  hatcheryBn       String
+  stockingDate     DateTime   @db.Date
+  fingerlingCount  Int
+  avgInitialWeight Decimal    @db.Decimal(12, 3)
+  weightUnit       WeightUnit @default(G)
+  avgInitialWeightG Decimal   @db.Decimal(12, 3)
+  initialBiomassKg Decimal    @db.Decimal(12, 3)
+  unitPrice        Decimal    @db.Decimal(14, 2)
+  totalCost        Decimal    @db.Decimal(14, 2)
+  notesBn          String     @default("")
+  createdByUserId  String     @db.Uuid
+  clientMutationId String?    @unique
+  createdAt        DateTime   @default(now())
+
+  farm    Farm         @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  pond    Pond         @relation(fields: [pondId], references: [id], onDelete: Cascade)
+  cycle   CultureCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  species Species?     @relation(fields: [speciesId], references: [id], onDelete: SetNull)
+
+  @@index([cycleId, stockingDate])
+  @@map("stocking_events")
+}
+
+model FishTransfer {
+  id                String   @id @default(uuid()) @db.Uuid
+  farmId            String   @db.Uuid
+  fromPondId        String   @db.Uuid
+  toPondId          String   @db.Uuid
+  fromCycleId       String   @db.Uuid
+  toCycleId         String   @db.Uuid
+  speciesBn         String
+  transferDate      DateTime @db.Date
+  fishCount         Int
+  estimatedWeightKg Decimal  @db.Decimal(12, 3)
+  actorUserId       String   @db.Uuid
+  actorNameBn       String
+  notesBn           String   @default("")
+  clientMutationId  String?  @unique
+  createdAt         DateTime @default(now())
+
+  farm      Farm         @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  fromPond  Pond         @relation("TransferFromPond", fields: [fromPondId], references: [id])
+  toPond    Pond         @relation("TransferToPond", fields: [toPondId], references: [id])
+  fromCycle CultureCycle @relation("TransferFromCycle", fields: [fromCycleId], references: [id])
+  toCycle   CultureCycle @relation("TransferToCycle", fields: [toCycleId], references: [id])
+
+  @@index([farmId, transferDate])
+  @@map("fish_transfers")
+}
+
+model FeedProduct {
+  id          String       @id @default(uuid()) @db.Uuid
+  farmId      String       @db.Uuid
+  nameBn      String
+  brandBn     String
+  feedTypeBn  String
+  categoryBn  String
+  unit        String       @default("kg")
+  openingKg   Decimal      @db.Decimal(12, 3)
+  purchasedKg Decimal      @default(0) @db.Decimal(12, 3)
+  consumedKg  Decimal      @default(0) @db.Decimal(12, 3)
+  adjustedKg  Decimal      @default(0) @db.Decimal(12, 3)
+  remainingKg Decimal      @db.Decimal(12, 3)
+  minAlertKg  Decimal      @default(50) @db.Decimal(12, 3)
+  pricePerKg  Decimal      @db.Decimal(14, 2)
+  supplierBn  String       @default("")
+  status      EntityStatus @default(ACTIVE)
+  version     Int          @default(1)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  farm      Farm                @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  purchases FeedPurchase[]
+  logs      FeedLog[]
+  movements InventoryMovement[]
+
+  @@index([farmId, status])
+  @@map("feed_products")
+}
+
+model FeedPurchase {
+  id               String        @id @default(uuid()) @db.Uuid
+  farmId           String        @db.Uuid
+  feedProductId    String        @db.Uuid
+  supplierBn       String
+  purchaseDate     DateTime      @db.Date
+  quantityKg       Decimal       @db.Decimal(12, 3)
+  unitCost         Decimal       @db.Decimal(14, 2)
+  totalCost        Decimal       @db.Decimal(14, 2)
+  paymentStatus    PaymentStatus @default(PAID)
+  notesBn          String        @default("")
+  createdByUserId  String        @db.Uuid
+  clientMutationId String?       @unique
+  createdAt        DateTime      @default(now())
+
+  farm        Farm        @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  feedProduct FeedProduct @relation(fields: [feedProductId], references: [id], onDelete: Cascade)
+
+  @@index([farmId, purchaseDate])
+  @@map("feed_purchases")
+}
+
+model FeedLog {
+  id                     String         @id @default(uuid()) @db.Uuid
+  farmId                 String         @db.Uuid
+  pondId                 String         @db.Uuid
+  cycleId                String         @db.Uuid
+  feedProductId          String         @db.Uuid
+  feedNameSnapshotBn     String
+  feedBrandSnapshotBn    String
+  feedCategorySnapshotBn String
+  occurredAt             DateTime
+  feedingSession         FeedingSession
+  quantityKg             Decimal        @db.Decimal(12, 3)
+  costSnapshot           Decimal        @db.Decimal(14, 2)
+  recordedByUserId       String         @db.Uuid
+  recordedByBn           String
+  overrideReasonBn       String?
+  notesBn                String         @default("")
+  clientMutationId       String?        @unique
+  createdAt              DateTime       @default(now())
+
+  farm        Farm         @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  pond        Pond         @relation(fields: [pondId], references: [id], onDelete: Cascade)
+  cycle       CultureCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  feedProduct FeedProduct  @relation(fields: [feedProductId], references: [id])
+
+  @@index([cycleId, occurredAt])
+  @@index([farmId, occurredAt])
+  @@map("feed_logs")
+}
+
+model InventoryMovement {
+  id               String                @id @default(uuid()) @db.Uuid
+  farmId           String                @db.Uuid
+  feedProductId    String                @db.Uuid
+  movementType     InventoryMovementType
+  quantityDeltaKg  Decimal               @db.Decimal(12, 3)
+  unitCost         Decimal               @db.Decimal(14, 2)
+  referenceType    String
+  referenceId      String?               @db.Uuid
+  actorNameBn      String
+  occurredAt       DateTime              @default(now())
+  reasonBn         String                @default("")
+  clientMutationId String?               @unique
+  createdAt        DateTime              @default(now())
+
+  farm        Farm        @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  feedProduct FeedProduct @relation(fields: [feedProductId], references: [id], onDelete: Cascade)
+
+  @@index([feedProductId, occurredAt])
+  @@index([farmId, occurredAt])
+  @@map("inventory_movements")
+}
+
+model WaterQualityLog {
+  id                 String          @id @default(uuid()) @db.Uuid
+  farmId             String          @db.Uuid
+  pondId             String          @db.Uuid
+  cycleId            String?         @db.Uuid
+  measuredAt         DateTime
+  ph                 Decimal?        @db.Decimal(5, 2)
+  dissolvedOxygenMgL Decimal?        @db.Decimal(6, 2)
+  tempCelsius        Decimal?        @db.Decimal(5, 2)
+  ammoniaMgL         Decimal?        @db.Decimal(6, 3)
+  alkalinityMgL      Decimal?        @db.Decimal(7, 2)
+  transparencyCm     Decimal?        @db.Decimal(6, 2)
+  methodBn           String
+  deviceBn           String
+  calibrated         Boolean         @default(true)
+  flagStatus         WaterFlagStatus @default(NORMAL)
+  notesBn            String          @default("")
+  recordedByUserId   String          @db.Uuid
+  recordedByBn       String
+  clientMutationId   String?         @unique
+  createdAt          DateTime        @default(now())
+
+  farm  Farm          @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  pond  Pond          @relation(fields: [pondId], references: [id], onDelete: Cascade)
+  cycle CultureCycle? @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+
+  @@index([pondId, measuredAt])
+  @@map("water_quality_logs")
+}
+
+model MortalityLog {
+  id                              String   @id @default(uuid()) @db.Uuid
+  farmId                          String   @db.Uuid
+  pondId                          String   @db.Uuid
+  cycleId                         String   @db.Uuid
+  recordedDate                    DateTime @db.Date
+  recordedTime                    String
+  speciesBn                       String
+  mortalityCount                  Int
+  estimatedWeightKg               Decimal? @db.Decimal(12, 3)
+  symptomsBn                      String
+  fishBehaviourBn                 String
+  actionTakenBn                   String
+  consultedOfficer                Boolean  @default(false)
+  nonDiagnosticDisclaimerAccepted Boolean  @default(true)
+  recordedByUserId                String   @db.Uuid
+  recordedByBn                    String
+  clientMutationId                String?  @unique
+  createdAt                       DateTime @default(now())
+
+  farm  Farm         @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  pond  Pond         @relation(fields: [pondId], references: [id], onDelete: Cascade)
+  cycle CultureCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+
+  @@index([cycleId, recordedDate])
+  @@map("mortality_logs")
+}
+
+model GrowthSample {
+  id                  String   @id @default(uuid()) @db.Uuid
+  farmId              String   @db.Uuid
+  pondId              String   @db.Uuid
+  cycleId             String   @db.Uuid
+  sampleDate          DateTime @db.Date
+  sampleCount         Int
+  totalSampleWeightKg Decimal  @db.Decimal(12, 3)
+  avgWeightG          Decimal  @db.Decimal(12, 3)
+  prevAvgWeightG      Decimal? @db.Decimal(12, 3)
+  measurementMethodBn String
+  estimatedBiomassKg  Decimal? @db.Decimal(12, 3)
+  notesBn             String   @default("")
+  recordedByUserId    String   @db.Uuid
+  recordedByBn        String
+  clientMutationId    String?  @unique
+  createdAt           DateTime @default(now())
+
+  farm  Farm         @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  pond  Pond         @relation(fields: [pondId], references: [id], onDelete: Cascade)
+  cycle CultureCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+
+  @@index([cycleId, sampleDate])
+  @@map("growth_samples")
+}
+
+model Expense {
+  id                  String        @id @default(uuid()) @db.Uuid
+  farmId              String        @db.Uuid
+  pondId              String?       @db.Uuid
+  cycleId             String?       @db.Uuid
+  categoryBn          String
+  amount              Decimal       @db.Decimal(14, 2)
+  currency            String        @default("BDT")
+  expenseDate         DateTime      @db.Date
+  paymentDate         DateTime?     @db.Date
+  supplierBn          String        @default("")
+  paymentStatus       PaymentStatus @default(PAID)
+  isInventoryPurchase Boolean       @default(false)
+  notesBn             String        @default("")
+  createdById         String        @db.Uuid
+  createdByBn         String
+  voided              Boolean       @default(false)
+  voidedAt            DateTime?
+  voidedById          String?       @db.Uuid
+  voidedByBn          String?
+  voidReasonBn        String?
+  version             Int           @default(1)
+  clientMutationId    String?       @unique
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  farm  Farm          @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  pond  Pond?         @relation(fields: [pondId], references: [id], onDelete: SetNull)
+  cycle CultureCycle? @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+
+  @@index([farmId, voided, expenseDate])
+  @@map("expenses")
+}
+
+model Harvest {
+  id               String      @id @default(uuid()) @db.Uuid
+  farmId           String      @db.Uuid
+  pondId           String      @db.Uuid
+  cycleId          String      @db.Uuid
+  harvestType      HarvestType
+  harvestDate      DateTime    @db.Date
+  speciesBn        String
+  fishCount        Int
+  totalWeightKg    Decimal     @db.Decimal(12, 3)
+  avgWeightG       Decimal     @db.Decimal(12, 3)
+  pricePerKg       Decimal     @db.Decimal(14, 2)
+  grossTotal       Decimal     @db.Decimal(14, 2)
+  notesBn          String      @default("")
+  closedCycle      Boolean     @default(false)
+  recordedByUserId String      @db.Uuid
+  recordedByBn     String
+  clientMutationId String?     @unique
+  createdAt        DateTime    @default(now())
+
+  farm  Farm         @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  pond  Pond         @relation(fields: [pondId], references: [id], onDelete: Cascade)
+  cycle CultureCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  sales Sale[]
+
+  @@index([cycleId, harvestDate])
+  @@map("harvests")
+}
+
+model Sale {
+  id               String    @id @default(uuid()) @db.Uuid
+  farmId           String    @db.Uuid
+  pondId           String?   @db.Uuid
+  cycleId          String?   @db.Uuid
+  harvestId        String?   @db.Uuid
+  buyerNameBn      String
+  buyerPhone       String    @default("")
+  speciesBn        String
+  fishCount        Int       @default(0)
+  weightKg         Decimal   @db.Decimal(12, 3)
+  pricePerKg       Decimal   @db.Decimal(14, 2)
+  grossAmount      Decimal   @db.Decimal(14, 2)
+  deductions       Decimal   @default(0) @db.Decimal(14, 2)
+  netTotal         Decimal   @db.Decimal(14, 2)
+  receivedAmount   Decimal   @default(0) @db.Decimal(14, 2)
+  dueAmount        Decimal   @db.Decimal(14, 2)
+  saleDate         DateTime  @db.Date
+  dueDate          DateTime? @db.Date
+  notesBn          String    @default("")
+  voided           Boolean   @default(false)
+  voidedAt         DateTime?
+  voidReasonBn     String?
+  version          Int       @default(1)
+  clientMutationId String?   @unique
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  farm     Farm          @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  pond     Pond?         @relation(fields: [pondId], references: [id], onDelete: SetNull)
+  cycle    CultureCycle? @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+  harvest  Harvest?      @relation(fields: [harvestId], references: [id], onDelete: SetNull)
+  payments Payment[]
+
+  @@index([farmId, voided, saleDate])
+  @@map("sales")
+}
+
+model Payment {
+  id               String        @id @default(uuid()) @db.Uuid
+  farmId           String        @db.Uuid
+  saleId           String        @db.Uuid
+  amount           Decimal       @db.Decimal(14, 2)
+  currency         String        @default("BDT")
+  paymentDate      DateTime      @db.Date
+  method           PaymentMethod @default(CASH)
+  referenceNo      String        @default("")
+  notesBn          String        @default("")
+  recordedByUserId String        @db.Uuid
+  recordedByBn     String
+  voided           Boolean       @default(false)
+  voidedAt         DateTime?
+  voidReasonBn     String?
+  clientMutationId String?       @unique
+  createdAt        DateTime      @default(now())
+
+  farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([saleId, paymentDate])
+  @@map("payments")
+}
+
+model Task {
+  id                String    @id @default(uuid()) @db.Uuid
+  farmId            String    @db.Uuid
+  pondId            String?   @db.Uuid
+  titleBn           String
+  assigneeMemberId  String?   @db.Uuid
+  dueDate           DateTime  @db.Date
+  completed         Boolean   @default(false)
+  completedAt       DateTime?
+  completedByUserId String?   @db.Uuid
+  notesBn           String    @default("")
+  clientMutationId  String?   @unique
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  farm     Farm        @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  pond     Pond?       @relation(fields: [pondId], references: [id], onDelete: SetNull)
+  assignee FarmMember? @relation(fields: [assigneeMemberId], references: [id], onDelete: SetNull)
+
+  @@index([farmId, completed, dueDate])
+  @@map("tasks")
+}
+
+model Approval {
+  id                String         @id @default(uuid()) @db.Uuid
+  farmId            String         @db.Uuid
+  titleBn           String
+  requesterMemberId String?        @db.Uuid
+  amount            Decimal?       @db.Decimal(14, 2)
+  requestDate       DateTime       @db.Date
+  status            ApprovalStatus @default(PENDING)
+  decisionReasonBn  String?
+  decidedByUserId   String?        @db.Uuid
+  decidedAt         DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  farm      Farm        @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  requester FarmMember? @relation(fields: [requesterMemberId], references: [id], onDelete: SetNull)
+
+  @@index([farmId, status])
+  @@map("approvals")
+}
+
+model Notification {
+  id             String    @id @default(uuid()) @db.Uuid
+  farmId         String?   @db.Uuid
+  userId         String?   @db.Uuid
+  targetRole     String    @default("all")
+  tone           String    @default("info")
+  titleBn        String
+  bodyBn         String
+  deepLinkScreen String?
+  readAt         DateTime?
+  campaignId     String?   @db.Uuid
+  createdAt      DateTime  @default(now())
+
+  farm     Farm?                 @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  user     User?                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaign NotificationCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model AuditEvent {
+  id           String   @id @default(uuid()) @db.Uuid
+  farmId       String   @db.Uuid
+  entityType   String
+  entityId     String
+  actionBn     String
+  actorUserId  String   @db.Uuid
+  actorNameBn  String
+  reasonBn     String
+  previousJson Json?
+  nextJson     Json?
+  requestId    String
+  createdAt    DateTime @default(now())
+
+  farm  Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  actor User @relation(fields: [actorUserId], references: [id])
+
+  @@index([farmId, entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_events")
+}
+
+model SyncOperation {
+  id               String       @id @default(uuid()) @db.Uuid
+  cursor           BigInt       @default(autoincrement())
+  farmId           String       @db.Uuid
+  userId           String       @db.Uuid
+  deviceId         String
+  clientMutationId String       @unique
+  entityType       String
+  entityId         String
+  operation        SyncOpType
+  baseVersion      Int?
+  status           SyncOpStatus
+  payloadJson      Json
+  responseJson     Json?
+  errorMessage     String?
+  createdAt        DateTime     @default(now())
+
+  farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([farmId, cursor])
+  @@index([status, createdAt])
+  @@map("sync_operations")
+}
+
+model IdempotencyRecord {
+  id             String   @id @default(uuid()) @db.Uuid
+  scopeKey       String
+  idempotencyKey String   @unique
+  requestHash    String
+  statusCode     Int
+  responseJson   Json
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("idempotency_records")
+}
+
+model Attachment {
+  id               String   @id @default(uuid()) @db.Uuid
+  farmId           String   @db.Uuid
+  ownerEntityType  String
+  ownerEntityId    String
+  storageKey       String
+  mimeType         String
+  sizeBytes        Int
+  checksumSha256   String
+  uploadedByUserId String   @db.Uuid
+  createdAt        DateTime @default(now())
+
+  farm Farm @relation(fields: [farmId], references: [id], onDelete: Cascade)
+
+  @@index([farmId, ownerEntityType, ownerEntityId])
+  @@map("attachments")
+}
+
+model Subscription {
+  id               String             @id @default(uuid()) @db.Uuid
+  farmId           String             @unique @db.Uuid
+  plan             SubscriptionPlan   @default(FREE)
+  status           SubscriptionStatus @default(TRIALING)
+  startAt          DateTime           @default(now())
+  endAt            DateTime?
+  storeProvider    String             @default("LOCAL_MANUAL")
+  storeReceiptRef  String?
+  autoRenew        Boolean            @default(false)
+  monthlyPriceBdt  Decimal            @default(0) @db.Decimal(14, 2)
+  updatedByAdminId String?            @db.Uuid
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  farm           Farm          @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  updatedByAdmin AdminAccount? @relation(fields: [updatedByAdminId], references: [id], onDelete: SetNull)
+
+  @@index([plan, status])
+  @@index([endAt])
+  @@map("subscriptions")
+}
+
+// ---------------------------------------------------------------------------
+// Phase 12B Admin Authentication, RBAC, Support, Monitoring & Audit Models
+// ---------------------------------------------------------------------------
+
+model AdminRole {
+  id          String        @id @default(uuid()) @db.Uuid
+  code        AdminRoleCode @unique
+  name        String
+  description String
+  requiresMfa Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  accounts    AdminAccount[]
+  permissions AdminRolePermission[]
+
+  @@map("admin_roles")
+}
+
+model AdminPermission {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique
+  module      String
+  description String
+  createdAt   DateTime @default(now())
+
+  roles AdminRolePermission[]
+
+  @@map("admin_permissions")
+}
+
+model AdminRolePermission {
+  roleId       String   @db.Uuid
+  permissionId String   @db.Uuid
+  createdAt    DateTime @default(now())
+
+  role       AdminRole       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission AdminPermission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("admin_role_permissions")
+}
+
+model AdminAccount {
+  id                  String             @id @default(uuid()) @db.Uuid
+  email               String             @unique
+  displayName         String
+  passwordHash        String
+  roleId              String             @db.Uuid
+  status              AdminAccountStatus @default(ACTIVE)
+  failedLoginAttempts Int                @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  role                  AdminRole                @relation(fields: [roleId], references: [id])
+  mfa                   AdminMFA?
+  sessions              AdminSession[]
+  auditLogs             AdminAuditLog[]
+  assignedTickets       SupportTicket[]          @relation("TicketAssignee")
+  supportMessages       SupportTicketMessage[]   @relation("TicketAdminSender")
+  supportGrants         SupportAccessGrant[]     @relation("SupportGrantTargetAdmin")
+  grantedSupportGrants  SupportAccessGrant[]     @relation("SupportGrantIssuer")
+  updatedSpecies        Species[]
+  updatedSubscriptions  Subscription[]
+  announcements         Announcement[]
+  campaigns             NotificationCampaign[]
+  updatedFlags          FeatureFlag[]
+  updatedConfigs        AppConfiguration[]
+  reviewedDeletions     AccountDeletionRequest[]
+  initiatedBackups      BackupRecord[]
+
+  @@index([status, roleId])
+  @@map("admin_accounts")
+}
+
+model AdminMFA {
+  id                 String    @id @default(uuid()) @db.Uuid
+  adminId            String    @unique @db.Uuid
+  secretEncrypted    String
+  isEnabled          Boolean   @default(false)
+  recoveryCodeHashes String[]
+  verifiedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  admin AdminAccount @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@map("admin_mfa")
+}
+
+model AdminSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  adminId          String    @db.Uuid
+  tokenHash        String    @unique
+  mfaVerified      Boolean   @default(false)
+  ipHash           String
+  userAgent        String    @default("")
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  revocationReason String?
+  createdAt        DateTime  @default(now())
+
+  admin AdminAccount @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, revokedAt, expiresAt])
+  @@map("admin_sessions")
+}
+
+model AdminAuditLog {
+  id         String      @id @default(uuid()) @db.Uuid
+  adminId    String?     @db.Uuid
+  action     String
+  targetType String
+  targetId   String
+  reason     String
+  requestId  String
+  ipHash     String      @default("")
+  beforeJson Json?
+  afterJson  Json?
+  result     AuditResult @default(SUCCESS)
+  createdAt  DateTime    @default(now())
+
+  admin AdminAccount? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([adminId, createdAt])
+  @@index([action, createdAt])
+  @@index([targetType, targetId])
+  @@map("admin_audit_logs")
+}
+
+model SupportTicket {
+  id              String              @id @default(uuid()) @db.Uuid
+  ticketNumber    String              @unique
+  userId          String?             @db.Uuid
+  farmId          String?             @db.Uuid
+  assignedAdminId String?             @db.Uuid
+  subject         String
+  category        String              @default("GENERAL")
+  channel         SupportChannel      @default(APP_CHAT)
+  priority        SupportPriority     @default(NORMAL)
+  status          SupportTicketStatus @default(OPEN)
+  csatScore       Int?
+  firstRepliedAt  DateTime?
+  resolvedAt      DateTime?
+  slaDueAt        DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  user          User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  farm          Farm?                  @relation(fields: [farmId], references: [id], onDelete: SetNull)
+  assignedAdmin AdminAccount?          @relation("TicketAssignee", fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  messages      SupportTicketMessage[]
+  accessGrants  SupportAccessGrant[]
+
+  @@index([status, priority, createdAt])
+  @@index([assignedAdminId, status])
+  @@map("support_tickets")
+}
+
+model SupportTicketMessage {
+  id             String            @id @default(uuid()) @db.Uuid
+  ticketId       String            @db.Uuid
+  senderType     SupportSenderType
+  senderAdminId  String?           @db.Uuid
+  senderUserId   String?           @db.Uuid
+  body           String
+  isInternalNote Boolean           @default(false)
+  createdAt      DateTime          @default(now())
+
+  ticket      SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderAdmin AdminAccount? @relation("TicketAdminSender", fields: [senderAdminId], references: [id], onDelete: SetNull)
+  senderUser  User?         @relation(fields: [senderUserId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, createdAt])
+  @@map("support_ticket_messages")
+}
+
+model SupportAccessGrant {
+  id               String    @id @default(uuid()) @db.Uuid
+  adminId          String    @db.Uuid
+  farmId           String    @db.Uuid
+  ticketId         String?   @db.Uuid
+  reason           String
+  grantedByAdminId String    @db.Uuid
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  admin          AdminAccount   @relation("SupportGrantTargetAdmin", fields: [adminId], references: [id], onDelete: Cascade)
+  farm           Farm           @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  ticket         SupportTicket? @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  grantedByAdmin AdminAccount   @relation("SupportGrantIssuer", fields: [grantedByAdminId], references: [id])
+
+  @@index([adminId, farmId, expiresAt])
+  @@map("support_access_grants")
+}
+
+model Announcement {
+  id               String    @id @default(uuid()) @db.Uuid
+  titleBn          String
+  titleEn          String
+  bodyBn           String
+  bodyEn           String
+  category         String    @default("ADVISORY")
+  audienceRole     String    @default("ALL")
+  isPublished      Boolean   @default(false)
+  publishAt        DateTime?
+  expiresAt        DateTime?
+  createdByAdminId String?   @db.Uuid
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  createdByAdmin AdminAccount? @relation(fields: [createdByAdminId], references: [id], onDelete: SetNull)
+
+  @@index([isPublished, publishAt])
+  @@map("announcements")
+}
+
+model NotificationCampaign {
+  id                   String         @id @default(uuid()) @db.Uuid
+  titleBn              String
+  titleEn              String
+  bodyBn               String
+  bodyEn               String
+  targetRole           String         @default("ALL")
+  targetDistrict       String?
+  targetPlan           String?
+  status               CampaignStatus @default(DRAFT)
+  scheduledAt          DateTime?
+  sentAt               DateTime?
+  inAppDeliveredCount  Int            @default(0)
+  pushStatus           String         @default("NOT_CONFIGURED")
+  createdByAdminId     String?        @db.Uuid
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  createdByAdmin AdminAccount?  @relation(fields: [createdByAdminId], references: [id], onDelete: SetNull)
+  notifications  Notification[]
+
+  @@index([status, createdAt])
+  @@map("notification_campaigns")
+}
+
+model FeatureFlag {
+  id               String   @id @default(uuid()) @db.Uuid
+  key              String   @unique
+  name             String
+  description      String   @default("")
+  enabled          Boolean  @default(false)
+  rolloutPercent   Int      @default(0)
+  targetEnv        String   @default("production")
+  updatedByAdminId String?  @db.Uuid
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  updatedByAdmin AdminAccount? @relation(fields: [updatedByAdminId], references: [id], onDelete: SetNull)
+
+  @@map("feature_flags")
+}
+
+model AppConfiguration {
+  id                String   @id @default(uuid()) @db.Uuid
+  key               String   @unique
+  category          String   @default("GENERAL")
+  valueJson         Json
+  description       String   @default("")
+  minAndroidVersion String   @default("1.0.0")
+  updatedByAdminId  String?  @db.Uuid
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  updatedByAdmin AdminAccount? @relation(fields: [updatedByAdminId], references: [id], onDelete: SetNull)
+
+  @@map("app_configurations")
+}
+
+model AccountDeletionRequest {
+  id                String                @id @default(uuid()) @db.Uuid
+  userId            String                @db.Uuid
+  reason            String                @default("User requested account deletion")
+  status            DeletionRequestStatus @default(PENDING)
+  requestedAt       DateTime              @default(now())
+  reviewedByAdminId String?               @db.Uuid
+  reviewedAt        DateTime?
+  reviewNote        String?
+  scheduledEraseAt  DateTime?
+  executedAt        DateTime?
+
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewedByAdmin AdminAccount? @relation(fields: [reviewedByAdminId], references: [id], onDelete: SetNull)
+
+  @@index([status, requestedAt])
+  @@index([userId, status])
+  @@map("account_deletion_requests")
+}
+
+model ApiRequestMetricLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  routeGroup  String
+  method      String
+  pathPattern String
+  statusCode  Int
+  durationMs  Int
+  source      String   @default("API")
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([routeGroup, statusCode, createdAt])
+  @@map("api_request_metric_logs")
+}
+
+model BackupRecord {
+  id                 String       @id @default(uuid()) @db.Uuid
+  backupType         String
+  provider           String
+  status             BackupStatus
+  sizeBytes          BigInt?
+  checksumSha256     String?
+  initiatedByAdminId String?      @db.Uuid
+  notes              String       @default("")
+  createdAt          DateTime     @default(now())
+  completedAt        DateTime?
+
+  initiatedByAdmin AdminAccount? @relation(fields: [initiatedByAdminId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@map("backup_records")
+}

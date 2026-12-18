@@ -1,0 +1,119 @@
+import type { ComponentProps } from "react";
+import Link from "next/link";
+import { ArrowRightIcon, MapPinIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "@/components/ui/card";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@/components/ui/table";
+import type { FarmOnboardingRow } from "@/types/admin";
+import { cn } from "@/lib/utils";
+
+function stateVariant(
+	state: FarmOnboardingRow["state"]
+): ComponentProps<typeof Badge>["variant"] {
+	if (state === "sync-check") {
+		return "destructive";
+	}
+	if (state === "pending") {
+		return "outline";
+	}
+	return "secondary";
+}
+
+function stateLabel(state: FarmOnboardingRow["state"]): string {
+	if (state === "sync-check") {
+		return "Sync check";
+	}
+	if (state === "pending") {
+		return "Pending";
+	}
+	return "Verified";
+}
+
+export function RecentFarmSignups({
+	farms,
+	className,
+	...props
+}: ComponentProps<typeof Card> & {
+	farms: readonly FarmOnboardingRow[];
+}) {
+	return (
+		<Card
+			className={cn(
+				"flex flex-col gap-0 shadow-none md:col-span-2 dark:ring-0",
+				className
+			)}
+			{...props}
+		>
+			<CardHeader className="border-b">
+				<CardTitle>Recent farm registrations</CardTitle>
+				<CardDescription>
+					Latest commercial fish farms provisioned across Bangladesh (demo rows)
+				</CardDescription>
+			</CardHeader>
+			<CardContent className="flex flex-1 flex-col p-0">
+				<Table>
+					<TableHeader>
+						<TableRow className="hover:bg-transparent">
+							<TableHead className="pl-4">Farm</TableHead>
+							<TableHead className="hidden sm:table-cell">District</TableHead>
+							<TableHead className="text-right">Ponds</TableHead>
+							<TableHead className="text-right">Plan</TableHead>
+							<TableHead className="pr-4 text-right">Status</TableHead>
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						{farms.map((farm) => (
+							<TableRow className="h-14 hover:bg-transparent" key={farm.id}>
+								<TableCell className="max-w-40 truncate pl-4 font-medium">
+									<div className="truncate">{farm.farmName}</div>
+									<div className="truncate font-normal text-muted-foreground text-xs">
+										{farm.ownerName}
+									</div>
+								</TableCell>
+								<TableCell className="hidden sm:table-cell">
+									<span className="inline-flex items-center gap-1.5 text-muted-foreground text-sm">
+										<MapPinIcon className="size-3.5 shrink-0" />
+										<span className="truncate">{farm.location}</span>
+									</span>
+								</TableCell>
+								<TableCell className="text-right font-medium text-sm tabular-nums">
+									{farm.pondCount}
+								</TableCell>
+								<TableCell className="text-right text-muted-foreground text-sm">
+									{farm.plan}
+								</TableCell>
+								<TableCell className="pr-4 text-right">
+									<Badge variant={stateVariant(farm.state)}>
+										{stateLabel(farm.state)}
+									</Badge>
+								</TableCell>
+							</TableRow>
+						))}
+					</TableBody>
+				</Table>
+				<div className="mt-auto flex justify-center border-t py-2.5">
+					<Button asChild size="sm" variant="ghost">
+						<Link href="/farms">
+							View all farms
+							<ArrowRightIcon aria-hidden="true" data-icon="inline-end" />
+						</Link>
+					</Button>
+				</div>
+			</CardContent>
+		</Card>
+	);
+}

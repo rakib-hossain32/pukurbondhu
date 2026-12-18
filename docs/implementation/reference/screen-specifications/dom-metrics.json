@@ -1,0 +1,1608 @@
+[
+  {
+    "key": "393x852:S01",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 0,
+    "headerSelector": null,
+    "bottomNavVisible": false,
+    "bottomNavHeight": 0,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": null,
+    "headingSize": null,
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "15px",
+    "bodyLineHeight": "23.25px",
+    "visibleButtonsCount": 1,
+    "minButtonHeightPx": 52,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S02",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 0,
+    "headerSelector": null,
+    "bottomNavVisible": false,
+    "bottomNavHeight": 0,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "22px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 9,
+    "minButtonHeightPx": 8,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S03",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": false,
+    "bottomNavHeight": 0,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 4,
+    "minButtonHeightPx": 36,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S04",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 183,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1451,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "34px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 20,
+    "minButtonHeightPx": 30,
+    "maxButtonHeightPx": 148,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/owner-aquaculture.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  },
+  {
+    "key": "393x852:S05",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 10,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S06A",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 913,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 11,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 51,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S06B",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 76,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 21,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 51,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S06C",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 9,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S07",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 12,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S08",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1070,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 10,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S09",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 835,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 18,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 54,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S10",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1160,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 14,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 51,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S11",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1088,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 11,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S12",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 10,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S13",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 10,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S14",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1123,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 14,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S15",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 13,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S16",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 8,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S17",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 953,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 13,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 51,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S18",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 10,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 51,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S19",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 15,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S20",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 7,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 51,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S21",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 14,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 51,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S22",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 11,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 51,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S23",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 7,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 51,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S24",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 7,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 51,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S25",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 17,
+    "minButtonHeightPx": 26,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S26",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 53,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 6,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 51,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S27",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 15,
+    "minButtonHeightPx": 28,
+    "maxButtonHeightPx": 51,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S28",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 8,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "393x852:S29",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 65,
+    "headerSelector": "app-topbar",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 822,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "18px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "16px",
+    "bodyLineHeight": "normal",
+    "visibleButtonsCount": 9,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 52,
+    "visibleImages": []
+  },
+  {
+    "key": "role:owner:s04",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 183,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1451,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "34px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 20,
+    "minButtonHeightPx": 30,
+    "maxButtonHeightPx": 148,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/owner-aquaculture.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  },
+  {
+    "key": "role:owner:quick-record",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 183,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1451,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "34px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 25,
+    "minButtonHeightPx": 30,
+    "maxButtonHeightPx": 148,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/owner-aquaculture.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  },
+  {
+    "key": "role:manager:s04",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 183,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1211,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": null,
+    "headingSize": null,
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 21,
+    "minButtonHeightPx": 30,
+    "maxButtonHeightPx": 148,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/manager-operations.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  },
+  {
+    "key": "role:manager:quick-record",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 183,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1211,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": null,
+    "headingSize": null,
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 26,
+    "minButtonHeightPx": 30,
+    "maxButtonHeightPx": 148,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/manager-operations.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  },
+  {
+    "key": "role:worker:s04",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 165,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1110,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": null,
+    "headingSize": null,
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 13,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 164,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/worker-feeding.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  },
+  {
+    "key": "role:worker:quick-record",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 165,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1110,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": null,
+    "headingSize": null,
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 18,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 164,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/worker-feeding.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  },
+  {
+    "key": "role:accountant:s04",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 172,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1029,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "28px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 13,
+    "minButtonHeightPx": 30,
+    "maxButtonHeightPx": 62,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/accountant-harvest.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  },
+  {
+    "key": "role:accountant:quick-record",
+    "clip": {
+      "x": 498,
+      "y": 140,
+      "width": 393,
+      "height": 852,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 393,
+      "height": 852
+    },
+    "bezelClass": "android-bezel size-393x852",
+    "statusBarHeight": 30,
+    "headerHeight": 172,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1029,
+    "clientHeight": 822,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "28px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 18,
+    "minButtonHeightPx": 30,
+    "maxButtonHeightPx": 67,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/accountant-harvest.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  },
+  {
+    "key": "360x800:S04:owner",
+    "clip": {
+      "x": 515,
+      "y": 140,
+      "width": 360,
+      "height": 800,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 360,
+      "height": 800
+    },
+    "bezelClass": "android-bezel size-360x800",
+    "statusBarHeight": 30,
+    "headerHeight": 169,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1494,
+    "clientHeight": 770,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "30px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 20,
+    "minButtonHeightPx": 30,
+    "maxButtonHeightPx": 162,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/owner-aquaculture.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  },
+  {
+    "key": "360x800:S04:manager",
+    "clip": {
+      "x": 515,
+      "y": 140,
+      "width": 360,
+      "height": 800,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 360,
+      "height": 800
+    },
+    "bezelClass": "android-bezel size-360x800",
+    "statusBarHeight": 30,
+    "headerHeight": 169,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1241,
+    "clientHeight": 770,
+    "horizontalOverflowPx": 0,
+    "headingFont": null,
+    "headingSize": null,
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 21,
+    "minButtonHeightPx": 30,
+    "maxButtonHeightPx": 162,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/manager-operations.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  },
+  {
+    "key": "360x800:S04:worker",
+    "clip": {
+      "x": 515,
+      "y": 140,
+      "width": 360,
+      "height": 800,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 360,
+      "height": 800
+    },
+    "bezelClass": "android-bezel size-360x800",
+    "statusBarHeight": 30,
+    "headerHeight": 153,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1119,
+    "clientHeight": 770,
+    "horizontalOverflowPx": 0,
+    "headingFont": null,
+    "headingSize": null,
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 13,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 160,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/worker-feeding.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  },
+  {
+    "key": "360x800:S04:accountant",
+    "clip": {
+      "x": 515,
+      "y": 140,
+      "width": 360,
+      "height": 800,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 360,
+      "height": 800
+    },
+    "bezelClass": "android-bezel size-360x800",
+    "statusBarHeight": 30,
+    "headerHeight": 158,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1022,
+    "clientHeight": 770,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "24px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 13,
+    "minButtonHeightPx": 30,
+    "maxButtonHeightPx": 73,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/accountant-harvest.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  },
+  {
+    "key": "412x915:S04:owner",
+    "clip": {
+      "x": 489,
+      "y": 140,
+      "width": 412,
+      "height": 915,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "bezelClass": "android-bezel size-412x915",
+    "statusBarHeight": 30,
+    "headerHeight": 183,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1451,
+    "clientHeight": 885,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "34px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 20,
+    "minButtonHeightPx": 30,
+    "maxButtonHeightPx": 148,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/owner-aquaculture.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  },
+  {
+    "key": "412x915:S04:manager",
+    "clip": {
+      "x": 489,
+      "y": 140,
+      "width": 412,
+      "height": 915,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "bezelClass": "android-bezel size-412x915",
+    "statusBarHeight": 30,
+    "headerHeight": 183,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1193,
+    "clientHeight": 885,
+    "horizontalOverflowPx": 0,
+    "headingFont": null,
+    "headingSize": null,
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 21,
+    "minButtonHeightPx": 30,
+    "maxButtonHeightPx": 148,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/manager-operations.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  },
+  {
+    "key": "412x915:S04:worker",
+    "clip": {
+      "x": 489,
+      "y": 140,
+      "width": 412,
+      "height": 915,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "bezelClass": "android-bezel size-412x915",
+    "statusBarHeight": 30,
+    "headerHeight": 165,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1094,
+    "clientHeight": 885,
+    "horizontalOverflowPx": 0,
+    "headingFont": null,
+    "headingSize": null,
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 13,
+    "minButtonHeightPx": 32,
+    "maxButtonHeightPx": 148,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/worker-feeding.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  },
+  {
+    "key": "412x915:S04:accountant",
+    "clip": {
+      "x": 489,
+      "y": 140,
+      "width": 412,
+      "height": 915,
+      "scale": 1
+    },
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "bezelClass": "android-bezel size-412x915",
+    "statusBarHeight": 30,
+    "headerHeight": 172,
+    "headerSelector": "aq-canopy",
+    "bottomNavVisible": true,
+    "bottomNavHeight": 68,
+    "scrollHeight": 1011,
+    "clientHeight": 885,
+    "horizontalOverflowPx": 0,
+    "headingFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "headingSize": "28px",
+    "bodyFont": "\"Noto Sans Bengali\", Inter, sans-serif",
+    "bodySize": "12px",
+    "bodyLineHeight": "17.4px",
+    "visibleButtonsCount": 13,
+    "minButtonHeightPx": 30,
+    "maxButtonHeightPx": 62,
+    "visibleImages": [
+      {
+        "src": "assets/illustrations/dashboard/accountant-harvest.webp",
+        "w": 960,
+        "h": 540
+      }
+    ]
+  }
+]
