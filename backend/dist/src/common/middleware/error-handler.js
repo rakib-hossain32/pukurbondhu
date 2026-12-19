@@ -45,6 +45,14 @@ export function errorHandlerMiddleware(err, req, res, _next) {
             });
             return;
         }
+        if (err.code === "P2023") {
+            res.status(422).json({
+                code: "INVALID_IDENTIFIER",
+                message: "প্রদত্ত আইডি বা রেফারেন্স ফরম্যাট সঠিক নয়।",
+                requestId,
+            });
+            return;
+        }
     }
     const errMsg = err instanceof Error ? err.message : "Unknown error";
     if (errMsg.includes("append-only and cannot be modified or deleted")) {

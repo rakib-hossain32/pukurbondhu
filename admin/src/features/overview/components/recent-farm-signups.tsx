@@ -18,37 +18,39 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
-import type { FarmOnboardingRow } from "@/types/admin";
 import { cn } from "@/lib/utils";
 
-function stateVariant(
-	state: FarmOnboardingRow["state"]
+export type RecentFarmRow = {
+	id: string;
+	nameBn: string;
+	nameEn: string;
+	districtBn: string;
+	upazilaBn: string;
+	status: string;
+	pondCount: number;
+	plan: string | null;
+	subscriptionStatus: string | null;
+};
+
+function statusVariant(
+	status: string
 ): ComponentProps<typeof Badge>["variant"] {
-	if (state === "sync-check") {
-		return "destructive";
-	}
-	if (state === "pending") {
+	if (status === "ARCHIVED") {
 		return "outline";
 	}
 	return "secondary";
 }
 
-function stateLabel(state: FarmOnboardingRow["state"]): string {
-	if (state === "sync-check") {
-		return "Sync check";
-	}
-	if (state === "pending") {
-		return "Pending";
-	}
-	return "Verified";
-}
-
 export function RecentFarmSignups({
 	farms,
+	total,
+	canViewFarms = true,
 	className,
 	...props
 }: ComponentProps<typeof Card> & {
-	farms: readonly FarmOnboardingRow[];
+	farms: readonly RecentFarmRow[];
+	total: number;
+	canViewFarms?: boolean;
 }) {
 	return (
 		<Card
@@ -61,50 +63,63 @@ export function RecentFarmSignups({
 			<CardHeader className="border-b">
 				<CardTitle>Recent farm registrations</CardTitle>
 				<CardDescription>
-					Latest commercial fish farms provisioned across Bangladesh (demo rows)
+				{canViewFarms
+					? `Latest farms from the live registry (${total} total)`
+					: "Farm registry access is not granted to your role"}
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-1 flex-col p-0">
-				<Table>
-					<TableHeader>
-						<TableRow className="hover:bg-transparent">
-							<TableHead className="pl-4">Farm</TableHead>
-							<TableHead className="hidden sm:table-cell">District</TableHead>
-							<TableHead className="text-right">Ponds</TableHead>
-							<TableHead className="text-right">Plan</TableHead>
-							<TableHead className="pr-4 text-right">Status</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{farms.map((farm) => (
-							<TableRow className="h-14 hover:bg-transparent" key={farm.id}>
-								<TableCell className="max-w-40 truncate pl-4 font-medium">
-									<div className="truncate">{farm.farmName}</div>
-									<div className="truncate font-normal text-muted-foreground text-xs">
-										{farm.ownerName}
-									</div>
-								</TableCell>
-								<TableCell className="hidden sm:table-cell">
-									<span className="inline-flex items-center gap-1.5 text-muted-foreground text-sm">
-										<MapPinIcon className="size-3.5 shrink-0" />
-										<span className="truncate">{farm.location}</span>
-									</span>
-								</TableCell>
-								<TableCell className="text-right font-medium text-sm tabular-nums">
-									{farm.pondCount}
-								</TableCell>
-								<TableCell className="text-right text-muted-foreground text-sm">
-									{farm.plan}
-								</TableCell>
-								<TableCell className="pr-4 text-right">
-									<Badge variant={stateVariant(farm.state)}>
-										{stateLabel(farm.state)}
-									</Badge>
-								</TableCell>
+			{!canViewFarms ? (
+				<div className="flex min-h-40 flex-1 items-center justify-center px-4 text-center text-muted-foreground text-sm">
+					Your administrator role does not include farm registry access.
+				</div>
+			) : farms.length === 0 ? (
+					<div className="flex min-h-40 flex-1 items-center justify-center px-4 text-muted-foreground text-sm">
+						No farms registered yet.
+					</div>
+				) : (
+					<Table>
+						<TableHeader>
+							<TableRow className="hover:bg-transparent">
+								<TableHead className="pl-4">Farm</TableHead>
+								<TableHead className="hidden sm:table-cell">District</TableHead>
+								<TableHead className="text-right">Ponds</TableHead>
+								<TableHead className="text-right">Plan</TableHead>
+								<TableHead className="pr-4 text-right">Status</TableHead>
 							</TableRow>
-						))}
-					</TableBody>
-				</Table>
+						</TableHeader>
+						<TableBody>
+							{farms.map((farm) => (
+								<TableRow className="h-14 hover:bg-transparent" key={farm.id}>
+									<TableCell className="max-w-40 truncate pl-4 font-medium">
+										<div className="truncate">{farm.nameBn}</div>
+										<div className="truncate font-normal text-muted-foreground text-xs">
+											{farm.nameEn}
+										</div>
+									</TableCell>
+									<TableCell className="hidden sm:table-cell">
+										<span className="inline-flex items-center gap-1.5 text-muted-foreground text-sm">
+											<MapPinIcon className="size-3.5 shrink-0" />
+											<span className="truncate">{farm.districtBn}</span>
+										</span>
+									</TableCell>
+									<TableCell className="text-right font-medium text-sm tabular-nums">
+										{farm.pondCount}
+									</TableCell>
+									<TableCell className="text-right text-muted-foreground text-sm">
+										{farm.plan ?? "—"}
+									</TableCell>
+									<TableCell className="pr-4 text-right">
+										<Badge variant={statusVariant(farm.status)}>
+											{farm.status}
+										</Badge>
+									</TableCell>
+								</TableRow>
+							))}
+						</TableBody>
+					</Table>
+				)}
+			{canViewFarms ? (
 				<div className="mt-auto flex justify-center border-t py-2.5">
 					<Button asChild size="sm" variant="ghost">
 						<Link href="/farms">
@@ -113,6 +128,7 @@ export function RecentFarmSignups({
 						</Link>
 					</Button>
 				</div>
+			) : null}
 			</CardContent>
 		</Card>
 	);

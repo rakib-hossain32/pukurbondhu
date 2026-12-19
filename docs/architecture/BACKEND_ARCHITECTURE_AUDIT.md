@@ -94,3 +94,17 @@ Largest monolithic route files inspected:
    - Finance, Reports & Workflows: `expenses`, `harvest`, `sales`, `payments`, `reports`, `tasks`, `notifications`, `subscriptions`, `sync` (reusing shared module services!)
 4. **Admin Modules Sequential Refactoring (`12` Modules):** Refactor `admin/audit-logs`, `admin/auth`, `admin/dashboard`, `admin/users`, `admin/farms`, `admin/subscriptions`, `admin/content`, `admin/support`, `admin/monitoring`, `admin/configuration`, `admin/staff`, `admin/backup` cleanly with thin routes, controllers, services, repositories, validations, DTOs, and privacy-enforcing mappers.
 5. **Regression & Security Verification + Target Documentation (`docs/architecture/`):** Re-verify `tsc`, `eslint` (configure ESLint in `backend/` cleanly so lint runs automatically per Section 8!), Vitest unit + integration + regression tests, and generate all 10 architecture reports under `docs/architecture/`.
+
+---
+
+## 5. Post-Refactor Status (Updated 2026-12-18)
+
+All five refactoring stages above have now been executed and verified:
+
+- **Baseline:** `prisma/migrations/0002_security_check_constraints_and_immutable_audit/migration.sql` now matches the actual quoted Prisma column names; Vitest + PGlite runs cleanly.
+- **Mobile / core modules (22):** All 22 modules now expose `*.routes.ts` (thin) + `controllers/` + `services/` + `repositories/` + `dto/`, with `validations/` and `mappers/` added where the module has request payloads or entity serialization. Every route file is under 1.5 KB and contains no Prisma, Zod schema or audit logic.
+- **Admin modules (12):** All 12 admin modules (`auth`, `dashboard`, `users`, `farms`, `subscriptions`, `content`, `support`, `monitoring`, `configuration`, `staff`, `audit-logs`, `backup`) follow the same layering. The final six (`dashboard`, `support`, `content`, `monitoring`, `configuration`, `backup`) were refactored in Phase 12B without changing endpoint methods, paths or response shapes.
+- **Security & invariant fixes:** Cross-farm product injection, silent inventory clamping, non-atomic balance updates, notification IDOR, cross-farm foreign references and duplicated sync logic from Section 3 are resolved and covered by tests.
+- **Verification:** `npm run typecheck`, `npm run lint`, `npm run build`, `npm run prisma:validate` and `npm test` (14 files / 33 tests) all pass.
+
+See sibling reports: [TARGET_ARCHITECTURE.md](./TARGET_ARCHITECTURE.md), [MODULE_STRUCTURE_STANDARD.md](./MODULE_STRUCTURE_STANDARD.md), [MODULE_DEPENDENCY_MAP.md](./MODULE_DEPENDENCY_MAP.md), [API_COMPATIBILITY_REPORT.md](./API_COMPATIBILITY_REPORT.md), [REFACTORING_CHANGELOG.md](./REFACTORING_CHANGELOG.md), [DATABASE_INTEGRITY_REPORT.md](./DATABASE_INTEGRITY_REPORT.md), [SECURITY_ARCHITECTURE_REPORT.md](./SECURITY_ARCHITECTURE_REPORT.md), [TEST_AND_VERIFICATION_REPORT.md](./TEST_AND_VERIFICATION_REPORT.md), [REMAINING_ARCHITECTURE_DEBT.md](./REMAINING_ARCHITECTURE_DEBT.md).

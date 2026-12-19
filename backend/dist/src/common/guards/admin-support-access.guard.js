@@ -2,7 +2,7 @@ import { AuditResult } from "../../../generated/prisma/client.js";
 import { getPrisma } from "../../database/prisma-client.js";
 import { writeAdminAuditLog } from "../../modules/admin/audit-logs/audit-writer.js";
 import { ForbiddenError, UnauthorizedError } from "../errors/app-error.js";
-import { getOptionalParam } from "../validation/params.js";
+import { getOptionalUuidParam } from "../validation/params.js";
 /**
  * Enforces privacy-preserving reason-based & time-limited inspection when admins view farm operational summaries.
  * - SUPPORT_AGENT strictly requires an active non-expired SupportAccessGrant for that farmId + reason header.
@@ -13,7 +13,7 @@ export async function requireSupportFarmAccessGrant(req, _res, next) {
         if (!req.adminUser) {
             throw new UnauthorizedError("Admin session required.");
         }
-        const farmId = getOptionalParam(req, "farmId");
+        const farmId = getOptionalUuidParam(req, "farmId");
         if (!farmId) {
             throw new ForbiddenError("Farm ID is required for inspection.");
         }

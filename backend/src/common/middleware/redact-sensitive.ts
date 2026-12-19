@@ -3,6 +3,8 @@ const SENSITIVE_KEY_PATTERN =
 
 const PHONE_KEY_PATTERN = /(phone|mobile|buyerPhone)/i;
 
+export function maskPhoneNumber(phone: string): string;
+export function maskPhoneNumber(phone: string | null | undefined): string | null;
 export function maskPhoneNumber(phone: string | null | undefined): string | null {
   if (!phone) {
     return null;

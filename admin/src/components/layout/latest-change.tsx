@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const latestChange = {
-	badge: "PHASE 12A",
-	title: "PukurBondhu Admin Shell",
-	description: "Efferd foundation · Demo mode.",
+		badge: "PHASE 12C",
+		title: "Live telemetry connected",
+		description: "Efferd foundation · PukurBondhu backend.",
 	readMore: { href: "/monitoring", label: "System status" },
 } as const;
 

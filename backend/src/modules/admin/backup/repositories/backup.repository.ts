@@ -1,10 +1,10 @@
-import type { BackupStatus } from ../../../../../generated/prisma/client.js;
-import { getPrisma } from ../../../../database/prisma-client.js;
+import type { BackupStatus } from "../../../../../generated/prisma/client.js";
+import { getPrisma } from "../../../../database/prisma-client.js";
 
 export class AdminBackupRepository {
   findLatest() {
     return getPrisma().backupRecord.findFirst({
-      orderBy: { createdAt: desc },
+      orderBy: { createdAt: "desc" },
     });
   }
 
@@ -17,7 +17,7 @@ export class AdminBackupRepository {
       include: {
         initiatedByAdmin: { select: { id: true, displayName: true } },
       },
-      orderBy: { createdAt: desc },
+      orderBy: { createdAt: "desc" },
       take,
     });
   }

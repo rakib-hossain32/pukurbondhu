@@ -1,0 +1,205 @@
+{
+  "ranAt": "2026-12-18T12:38:59.973Z",
+  "results": [
+    {
+      "label": "Unauthenticated overview shows sign-in state",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Unauthenticated header badge shows Signed out",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Login step advances to MFA verification",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "MFA verify lands on authenticated dashboard",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Header shows role badge after SSR session load",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Header does not show Signed out when authenticated",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "KPI Registered Users = 6",
+      "ok": true,
+      "detail": "got 6"
+    },
+    {
+      "label": "KPI Active Users (24h) = 3",
+      "ok": true,
+      "detail": "got 3"
+    },
+    {
+      "label": "KPI Active Farms = 6",
+      "ok": true,
+      "detail": "got 6"
+    },
+    {
+      "label": "KPI Total Ponds = 12",
+      "ok": true,
+      "detail": "got 12"
+    },
+    {
+      "label": "KPI Active Subscriptions = 3",
+      "ok": true,
+      "detail": "got 3"
+    },
+    {
+      "label": "KPI New Registrations = 6",
+      "ok": true,
+      "detail": "got 6"
+    },
+    {
+      "label": "KPI Monthly Active Users = 3",
+      "ok": true,
+      "detail": "got 3"
+    },
+    {
+      "label": "KPI MRR = BDT 747",
+      "ok": true,
+      "detail": "got BDT 747"
+    },
+    {
+      "label": "No 'No comparison period' text on KPI cards",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Main content scrolls (bottom reachable)",
+      "ok": true,
+      "detail": "{\"scrollHeight\":2130,\"clientHeight\":828,\"scrollTop\":1302}"
+    },
+    {
+      "label": "Lower card present: Farm growth",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Lower card present: API error rate",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Lower card present: Platform health",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Lower card present: Recent farm registrations",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Lower card present: Recent administrative activities",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Lower card present: Failed sync jobs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Lower card present: Crash & ANR telemetry",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Lower card present: Cloud backup provider",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Lower card present: Backup status",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "API error-rate card states no fabricated history",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Date range filter updates URL to days=7",
+      "ok": true,
+      "detail": "/?days=7"
+    },
+    {
+      "label": "Date range filter updates windowed data",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Export JSON visible for authorized role",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Refresh re-fetches live dashboard",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Account menu opens with admin identity",
+      "ok": true,
+      "detail": "PA Phase 12C Verification Admin Super Admin phase12c-admin@pukurbondhu.test Admin profile & role Console settings Notifi"
+    },
+    {
+      "label": "API failure shows error state without fake stats",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Retry recovers dashboard after API failure",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "403 shows permission denied state",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Refresh recovers after 403 state",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "401 shows sign-in-required state",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Retry recovers after 401 state",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Sign out returns to login page",
+      "ok": true,
+      "detail": "path=/login"
+    },
+    {
+      "label": "CONTENT_MANAGER logs in without MFA and sees dashboard",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "Restricted role sees farm registry permission notice",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

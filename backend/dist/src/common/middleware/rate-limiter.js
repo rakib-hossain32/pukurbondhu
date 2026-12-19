@@ -1,4 +1,4 @@
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 const isTestEnv = process.env.NODE_ENV === "test";
 export const mobileOtpRateLimiter = rateLimit({
     windowMs: 10 * 60 * 1000,

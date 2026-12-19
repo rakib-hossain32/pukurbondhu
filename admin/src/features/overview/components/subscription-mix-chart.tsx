@@ -1,7 +1,8 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { LabelList, Pie, PieChart } from "recharts";
+import { Cell, LabelList, Pie, PieChart } from "recharts";
+import { Badge } from "@/components/ui/badge";
 import {
 	Card,
 	CardContent,
@@ -17,37 +18,64 @@ import {
 	ChartTooltip,
 	ChartTooltipContent,
 } from "@/components/ui/chart";
-import { Delta, DeltaIcon, DeltaValue } from "@/components/data-display/delta";
-import type { SubscriptionMixRow } from "@/types/admin";
+import { formatFullCurrency } from "@/lib/formater";
 import { cn } from "@/lib/utils";
 
-const chartConfig = {
-	share: {
-		label: "Share",
-	},
-	standard: {
-		label: "Standard",
-		color: "var(--chart-1)",
-	},
-	trial: {
-		label: "Trial",
-		color: "var(--chart-3)",
-	},
-	pro: {
-		label: "Pro",
-		color: "var(--chart-4)",
-	},
-} satisfies ChartConfig;
+export type SubscriptionSlice = {
+	label: string;
+	count: number;
+	sharePct: number;
+	color: string;
+};
 
+/**
+ * Builds chart slices strictly from backend-provided plan counts and MRR.
+ * The backend only supplies total MRR (not per-plan revenue), so the chart
+ * shows subscription counts and labels the total MRR in the description.
+ */
 export function SubscriptionMixChart({
-	rows,
-	totalActiveFarms,
+	byPlan,
+	totalSubscriptions,
+	activeMrrBdt,
+	currency,
 	className,
 	...props
 }: ComponentProps<typeof Card> & {
-	rows: readonly SubscriptionMixRow[];
-	totalActiveFarms: number;
+	byPlan: Record<string, number>;
+	totalSubscriptions: number;
+	activeMrrBdt: number;
+	currency: string;
 }) {
+	const palette = [
+		"var(--chart-1)",
+		"var(--chart-4)",
+		"var(--chart-3)",
+		"var(--chart-5)",
+		"var(--chart-2)",
+	];
+
+	const entries = Object.entries(byPlan)
+		.filter(([, count]) => count > 0)
+		.sort(([, a], [, b]) => b - a);
+
+	const total = entries.reduce((sum, [, count]) => sum + count, 0);
+	const slices: SubscriptionSlice[] = entries.map(([plan, count], index) => ({
+		label: plan,
+		count,
+		sharePct: total > 0 ? Math.round((count / total) * 100) : 0,
+		color: palette[index % palette.length] ?? palette[0],
+	}));
+
+	const chartConfig: ChartConfig = {
+		share: { label: "Share" },
+		...Object.fromEntries(
+			slices.map((slice) => [
+				slice.label,
+				{ label: slice.label, color: slice.color },
+			])
+		),
+	};
+
 	return (
 		<Card
 			className={cn("flex flex-col shadow-none dark:ring-0", className)}
@@ -56,52 +84,63 @@ export function SubscriptionMixChart({
 			<CardHeader className="items-center space-y-1 pb-0 sm:items-start">
 				<div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
 					<CardTitle>Subscription mix</CardTitle>
-					<Delta value={6.3} variant="badge">
-						<DeltaIcon variant="trend" />
-						<DeltaValue />
-					</Delta>
+					<Badge className="font-normal tabular-nums" variant="outline">
+						{currency} MRR {formatFullCurrency(activeMrrBdt)}
+					</Badge>
 				</div>
 				<CardDescription>
-					Share across {totalActiveFarms} active demo farms
+					{totalSubscriptions} subscriptions · {slices.length} plans (live)
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="my-auto">
-				<ChartContainer
-					className="mx-auto aspect-square max-h-72 w-full"
-					config={chartConfig}
-				>
-					<PieChart accessibilityLayer>
-						<ChartTooltip
-							content={<ChartTooltipContent hideLabel nameKey="plan" />}
-						/>
-						<Pie
-							cornerRadius={8}
-							data={[...rows]}
-							dataKey="share"
-							innerRadius={36}
-							nameKey="plan"
-							outerRadius="88%"
-							stroke="var(--card)"
-							strokeWidth={4}
-						>
-							<LabelList
-								className="fill-background font-medium"
-								dataKey="share"
-								fill="currentColor"
-								fontWeight={500}
-								formatter={(label) => {
-									const n = Number(label);
-									return Number.isFinite(n) ? `${n}%` : String(label ?? "");
-								}}
-								position="inside"
-								stroke="none"
+				{slices.length === 0 ? (
+					<div className="flex aspect-square max-h-72 w-full items-center justify-center rounded-lg border border-dashed text-muted-foreground text-sm">
+						No subscription data yet.
+					</div>
+				) : (
+					<ChartContainer
+						className="mx-auto aspect-square max-h-72 w-full"
+						config={chartConfig}
+					>
+						<PieChart accessibilityLayer>
+							<ChartTooltip
+								content={
+									<ChartTooltipContent hideLabel nameKey="label" />
+								}
 							/>
-						</Pie>
-						<ChartLegend content={<ChartLegendContent nameKey="plan" />} />
-					</PieChart>
-				</ChartContainer>
+							<Pie
+								cornerRadius={8}
+								data={slices}
+								dataKey="sharePct"
+								innerRadius={36}
+								nameKey="label"
+								outerRadius="88%"
+								stroke="var(--card)"
+								strokeWidth={4}
+							>
+							{slices.map((slice) => (
+								<Cell fill={slice.color} key={slice.label} />
+							))}
+								<LabelList
+									className="fill-background font-medium"
+									dataKey="sharePct"
+									fill="currentColor"
+									fontWeight={500}
+									formatter={(label) => {
+										const n = Number(label);
+										return Number.isFinite(n)
+											? `${n}%`
+											: String(label ?? "");
+									}}
+									position="inside"
+									stroke="none"
+								/>
+							</Pie>
+							<ChartLegend content={<ChartLegendContent nameKey="label" />} />
+						</PieChart>
+					</ChartContainer>
+				)}
 			</CardContent>
 		</Card>
 	);
 }
-

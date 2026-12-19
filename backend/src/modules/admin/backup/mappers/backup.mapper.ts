@@ -1,5 +1,5 @@
-import type { BackupRecord } from ../../../../../generated/prisma/client.js;
-import type { AdminBackupRecordDto } from ../dto/backup.dto.js;
+import type { BackupRecord } from "../../../../../generated/prisma/client.js";
+import type { AdminBackupRecordDto } from "../dto/backup.dto.js";
 
 type BackupRecordWithAdmin = BackupRecord & {
   initiatedByAdmin?: { id: string; displayName: string } | null;

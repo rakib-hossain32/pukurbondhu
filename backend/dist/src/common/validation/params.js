@@ -31,4 +31,16 @@ export function getUuidParam(req, name) {
     }
     return value;
 }
+export function getOptionalUuidParam(req, name) {
+    const value = getOptionalParam(req, name);
+    if (!value) {
+        return undefined;
+    }
+    if (!UUID_REGEX.test(value)) {
+        throw new ValidationError("অবৈধ আইডি ফরম্যাট।", {
+            [name]: "Must be a valid UUID",
+        });
+    }
+    return value;
+}
 //# sourceMappingURL=params.js.map

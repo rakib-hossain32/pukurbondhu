@@ -50,7 +50,7 @@ type StackedCapsuleBarCardProps = ComponentProps<typeof Card> & {
 	series: readonly [StackedCapsuleSeries, StackedCapsuleSeries, StackedCapsuleSeries];
 	chartConfig: ChartConfig;
 	stackId: string;
-	badgeDelta?: number;
+	badgeDelta?: number | null;
 	badgeSuffix?: string;
 };
 
@@ -75,16 +75,21 @@ export function StackedCapsuleBarCard({
 			<CardHeader className="space-y-1">
 				<div className="flex flex-wrap items-center gap-2">
 					<CardTitle>{title}</CardTitle>
-					{badgeDelta !== undefined ? (
+					{badgeDelta === undefined || badgeDelta === null ? null : (
 						<Delta value={badgeDelta} variant="badge">
 							<DeltaIcon variant="trend" />
 							<DeltaValue suffix={badgeSuffix} />
 						</Delta>
-					) : null}
+					)}
 				</div>
 				<CardDescription>{description}</CardDescription>
 			</CardHeader>
 			<CardContent>
+				{data.length === 0 ? (
+					<div className="flex aspect-video w-full items-center justify-center rounded-lg border border-dashed text-muted-foreground text-sm">
+						No data reported for this window.
+					</div>
+				) : (
 				<ChartContainer className="aspect-video w-full" config={chartConfig}>
 					<BarChart accessibilityLayer data={[...data]}>
 						<XAxis
@@ -125,6 +130,7 @@ export function StackedCapsuleBarCard({
 						))}
 					</BarChart>
 				</ChartContainer>
+				)}
 			</CardContent>
 		</Card>
 	);

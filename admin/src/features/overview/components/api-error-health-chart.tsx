@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import type { ChartConfig } from "@/components/ui/chart";
 import { MetricTrendLineCard } from "@/components/dashboard/metric-trend-line-card";
 import { StatusIndicator } from "@/components/data-display/indicator";
-import type { ApiErrorRateRow } from "@/types/admin";
 
 const errorConfig = {
 	errorRatePct: {
@@ -14,20 +13,37 @@ const errorConfig = {
 	},
 } satisfies ChartConfig;
 
+export type ApiErrorRateRow = {
+	day: string;
+	errorRatePct: number;
+};
+
+export type HealthTone = "healthy" | "degraded" | "critical" | "unknown";
+
+function toneColor(tone: HealthTone): "emerald" | "amber" | "rose" | "sky" {
+	if (tone === "healthy") return "emerald";
+	if (tone === "degraded") return "amber";
+	if (tone === "critical") return "rose";
+	return "sky";
+}
+
+function toneLabel(tone: HealthTone): string {
+	return tone.charAt(0).toUpperCase() + tone.slice(1);
+}
+
 export function ApiErrorHealthChart({
-	rows,
-	platformUptimePct,
+	rows = [],
+	tone,
+	errorRatePct,
+	sampleCount,
 	className,
 	...props
 }: ComponentProps<"div"> & {
-	rows: readonly ApiErrorRateRow[];
-	platformUptimePct: string;
+	rows?: readonly ApiErrorRateRow[];
+	tone: HealthTone;
+	errorRatePct: number | null;
+	sampleCount: number;
 }) {
-	const firstRate = rows[0]?.errorRatePct ?? 0;
-	const latestRate = rows.at(-1)?.errorRatePct ?? firstRate;
-	const errorChangePct =
-		firstRate > 0 ? ((latestRate - firstRate) / firstRate) * 100 : 0;
-
 	return (
 		<MetricTrendLineCard
 			categoryKey="day"
@@ -35,13 +51,18 @@ export function ApiErrorHealthChart({
 			className={className}
 			colorVar="var(--color-errorRatePct)"
 			data={rows}
-			deltaValue={errorChangePct}
-			description="HTTP 5xx & sync rejection percentage across API endpoints, last 7 days."
-			favorable={errorChangePct <= 0}
+			deltaValue={null}
+			description={`HTTP 5xx share of ${sampleCount} recorded API requests in the last hour (live ApiRequestMetricLog).`}
+			emptyMessage={
+				sampleCount === 0
+					? "No API telemetry samples were recorded in the last hour."
+					: "Daily error-rate history is not exposed by the backend; the live 1-hour rate is shown above."
+			}
 			headerRight={
 				<Badge className="w-fit gap-1.5 font-normal tabular-nums" variant="secondary">
-					<StatusIndicator color="emerald" pulse />
-					Healthy · {platformUptimePct}
+					<StatusIndicator color={toneColor(tone)} pulse={tone === "degraded"} />
+					{toneLabel(tone)} ·{" "}
+					{errorRatePct === null ? "Unavailable" : `${errorRatePct.toFixed(2)}%`}
 				</Badge>
 			}
 			pointUnitSuffix="%"
@@ -52,4 +73,3 @@ export function ApiErrorHealthChart({
 		/>
 	);
 }
-

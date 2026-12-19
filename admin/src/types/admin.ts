@@ -27,11 +27,13 @@ export type KpiStat = {
 	id: string;
 	label: string;
 	value: string;
-	delta: number;
+	/** Null/undefined when the backend does not provide a comparable previous period. */
+	delta: number | null;
 	footnote: string;
 	/** When true, negative deltas indicate improvement (e.g. error rate, queue wait). */
 	lowerIsBetter: boolean;
 	isDemo?: boolean;
+	badge?: string;
 };
 
 export type ActiveUserRow = {

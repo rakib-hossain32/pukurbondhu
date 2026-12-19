@@ -31,4 +31,20 @@ export function validateQuery(schema) {
         next();
     };
 }
+export function validateParams(schema) {
+    return (req, _res, next) => {
+        const result = schema.safeParse(req.params);
+        if (!result.success) {
+            const fieldErrors = {};
+            for (const issue of result.error.issues) {
+                const key = issue.path.join(".") || "params";
+                fieldErrors[key] = issue.message;
+            }
+            next(new ValidationError("রাউট প্যারামিটার সঠিক নয়।", fieldErrors));
+            return;
+        }
+        req.validatedParams = result.data;
+        next();
+    };
+}
 //# sourceMappingURL=validate.js.map

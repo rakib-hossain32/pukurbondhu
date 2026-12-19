@@ -74,6 +74,19 @@ export function createApp() {
     app.use("/api/v1/reports", createReportsRouter());
     app.use("/api/v1/notifications", createNotificationsRouter());
     app.use("/api/v1/sync", createSyncRouter());
+    // Dedicated Admin Console APIs (Strictly Isolated Auth, MFA & RBAC)
+    app.use("/api/v1/admin/auth", createAdminAuthRouter());
+    app.use("/api/v1/admin/dashboard", createAdminDashboardRouter());
+    app.use("/api/v1/admin/users", createAdminUsersRouter());
+    app.use("/api/v1/admin/farms", createAdminFarmsRouter());
+    app.use("/api/v1/admin/subscriptions", createAdminSubscriptionsRouter());
+    app.use("/api/v1/admin/content", createAdminContentRouter());
+    app.use("/api/v1/admin/support", createAdminSupportRouter());
+    app.use("/api/v1/admin/monitoring", createAdminMonitoringRouter());
+    app.use("/api/v1/admin/configuration", createAdminConfigurationRouter());
+    app.use("/api/v1/admin/staff", createAdminStaffRouter());
+    app.use("/api/v1/admin/audit-logs", createAdminAuditLogsRouter());
+    app.use("/api/v1/admin/backup", createAdminBackupRouter());
     // Resource-scoped Mobile Routes (/api/v1/farms/:farmId/..., /ponds/:pondId/..., /cycles/:cycleId/...)
     app.use("/api/v1", createFarmMembersRouter());
     app.use("/api/v1", createPondsRouter());
@@ -90,19 +103,6 @@ export function createApp() {
     app.use("/api/v1", createPaymentsRouter());
     app.use("/api/v1", createTasksRouter());
     app.use("/api/v1", createSubscriptionsRouter());
-    // Dedicated Admin Console APIs (Strictly Isolated Auth, MFA & RBAC)
-    app.use("/api/v1/admin/auth", createAdminAuthRouter());
-    app.use("/api/v1/admin/dashboard", createAdminDashboardRouter());
-    app.use("/api/v1/admin/users", createAdminUsersRouter());
-    app.use("/api/v1/admin/farms", createAdminFarmsRouter());
-    app.use("/api/v1/admin/subscriptions", createAdminSubscriptionsRouter());
-    app.use("/api/v1/admin/content", createAdminContentRouter());
-    app.use("/api/v1/admin/support", createAdminSupportRouter());
-    app.use("/api/v1/admin/monitoring", createAdminMonitoringRouter());
-    app.use("/api/v1/admin/configuration", createAdminConfigurationRouter());
-    app.use("/api/v1/admin/staff", createAdminStaffRouter());
-    app.use("/api/v1/admin/audit-logs", createAdminAuditLogsRouter());
-    app.use("/api/v1/admin/backup", createAdminBackupRouter());
     app.use((req, res) => {
         res.status(404).json({
             code: "ROUTE_NOT_FOUND",

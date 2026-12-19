@@ -28,11 +28,12 @@ type MetricTrendLineCardProps = ComponentProps<typeof Card> & {
 	valueKey: string;
 	colorVar: string;
 	chartConfig: ChartConfig;
-	deltaValue: number;
+	deltaValue?: number | null;
 	favorable?: boolean;
 	pointUnitSuffix?: string;
 	precision?: number;
 	headerRight?: ReactNode;
+	emptyMessage?: string;
 };
 
 export function MetricTrendLineCard({
@@ -48,6 +49,7 @@ export function MetricTrendLineCard({
 	pointUnitSuffix = "",
 	precision = 1,
 	headerRight,
+	emptyMessage = "No data reported for this window.",
 	className,
 	...props
 }: MetricTrendLineCardProps) {
@@ -60,16 +62,23 @@ export function MetricTrendLineCard({
 				<div className="space-y-1">
 					<div className="flex flex-wrap items-center gap-2">
 						<CardTitle>{title}</CardTitle>
-						<Delta favorable={favorable} value={deltaValue} variant="badge">
-							<DeltaIcon variant="trend" />
-							<DeltaValue />
-						</Delta>
+			{deltaValue === undefined || deltaValue === null ? null : (
+				<Delta favorable={favorable} value={deltaValue} variant="badge">
+					<DeltaIcon variant="trend" />
+					<DeltaValue />
+				</Delta>
+			)}
 					</div>
 					<CardDescription>{description}</CardDescription>
 				</div>
 				{headerRight}
 			</CardHeader>
 			<CardContent>
+				{data.length === 0 ? (
+					<div className="flex aspect-video w-full items-center justify-center rounded-lg border border-dashed text-muted-foreground text-sm">
+						{emptyMessage}
+					</div>
+				) : (
 				<ChartContainer className="aspect-video w-full" config={chartConfig}>
 					<LineChart
 						accessibilityLayer
@@ -113,6 +122,7 @@ export function MetricTrendLineCard({
 						</Line>
 					</LineChart>
 				</ChartContainer>
+				)}
 			</CardContent>
 		</Card>
 	);

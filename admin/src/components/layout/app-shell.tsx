@@ -19,9 +19,9 @@ export function AppShell({
 		<div className="overflow-hidden">
 			<SidebarProvider className="relative h-svh">
 				<AppSidebar pathname={activePathname} />
-				<SidebarInset className="md:peer-data-[variant=inset]:ml-0">
-					<AppHeader pathname={activePathname} />
-					<main className="flex flex-1 flex-col gap-4 overflow-y-auto p-4 md:p-6">
+		<SidebarInset className="min-h-0 md:peer-data-[variant=inset]:ml-0">
+			<AppHeader pathname={activePathname} />
+			<main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 md:p-6">
 						{children}
 					</main>
 				</SidebarInset>

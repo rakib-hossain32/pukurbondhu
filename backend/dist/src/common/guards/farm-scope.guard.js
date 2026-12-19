@@ -1,7 +1,7 @@
 import { FarmRole } from "../../../generated/prisma/client.js";
-import { getPrisma } from "../../database/prisma-client.js";
 import { ForbiddenError, NotFoundError, UnauthorizedError, } from "../errors/app-error.js";
-import { getOptionalParam } from "../validation/params.js";
+import { getOptionalUuidParam } from "../validation/params.js";
+import { farmScopeRepository } from "./farm-scope.repository.js";
 const ROLE_ALLOWED_ACTIONS = {
     OWNER: new Set([
         "farm_read",
@@ -72,28 +72,14 @@ const ROLE_ALLOWED_ACTIONS = {
     ]),
 };
 export async function resolveFarmMembership(userId, farmId) {
-    const prisma = getPrisma();
-    const farm = await prisma.farm.findUnique({
-        where: { id: farmId },
-        select: { id: true, ownerUserId: true, status: true },
-    });
+    const farm = await farmScopeRepository.findFarmById(farmId);
     if (!farm) {
         throw new NotFoundError("খামারটি খুঁজে পাওয়া যায়নি।");
     }
     if (farm.ownerUserId === userId) {
         return { role: FarmRole.OWNER, memberId: null, assignedPondIds: null };
     }
-    const member = await prisma.farmMember.findFirst({
-        where: {
-            farmId,
-            userId,
-            inviteStatus: "ACCEPTED",
-            status: "ACTIVE",
-        },
-        include: {
-            pondScopes: { select: { pondId: true } },
-        },
-    });
+    const member = await farmScopeRepository.findActiveMemberWithScopes(farmId, userId);
     if (!member) {
         throw new ForbiddenError("এই খামারের তথ্যে আপনার প্রবেশাধিকার নেই।", "CROSS_FARM_FORBIDDEN");
     }
@@ -121,19 +107,15 @@ export function requireFarmAction(action) {
             if (!req.mobileUser) {
                 throw new UnauthorizedError();
             }
-            const prisma = getPrisma();
-            let farmId = getOptionalParam(req, "farmId");
-            const paramPondId = getOptionalParam(req, "pondId");
-            const paramCycleId = getOptionalParam(req, "cycleId");
-            const paramHarvestId = getOptionalParam(req, "harvestId");
-            const paramSaleId = getOptionalParam(req, "saleId");
-            const paramExpenseId = getOptionalParam(req, "expenseId");
+            let farmId = getOptionalUuidParam(req, "farmId");
+            const paramPondId = getOptionalUuidParam(req, "pondId");
+            const paramCycleId = getOptionalUuidParam(req, "cycleId");
+            const paramHarvestId = getOptionalUuidParam(req, "harvestId");
+            const paramSaleId = getOptionalUuidParam(req, "saleId");
+            const paramExpenseId = getOptionalUuidParam(req, "expenseId");
             let resolvedPondId = paramPondId ?? (typeof req.body?.pondId === "string" ? req.body.pondId : undefined);
             if (!farmId && paramPondId) {
-                const pond = await prisma.pond.findUnique({
-                    where: { id: paramPondId },
-                    select: { farmId: true },
-                });
+                const pond = await farmScopeRepository.findPondScope(paramPondId);
                 if (!pond) {
                     throw new NotFoundError("পুকুরটি খুঁজে পাওয়া যায়নি।");
                 }
@@ -141,10 +123,7 @@ export function requireFarmAction(action) {
                 resolvedPondId = paramPondId;
             }
             if (!farmId && paramCycleId) {
-                const cycle = await prisma.cultureCycle.findUnique({
-                    where: { id: paramCycleId },
-                    select: { farmId: true, pondId: true },
-                });
+                const cycle = await farmScopeRepository.findCycleScope(paramCycleId);
                 if (!cycle) {
                     throw new NotFoundError("চাষ চক্রটি খুঁজে পাওয়া যায়নি।");
                 }
@@ -152,10 +131,7 @@ export function requireFarmAction(action) {
                 resolvedPondId = resolvedPondId ?? cycle.pondId;
             }
             if (!farmId && paramHarvestId) {
-                const harvest = await prisma.harvest.findUnique({
-                    where: { id: paramHarvestId },
-                    select: { farmId: true, pondId: true },
-                });
+                const harvest = await farmScopeRepository.findHarvestScope(paramHarvestId);
                 if (!harvest) {
                     throw new NotFoundError("আহরণ রেকর্ডটি খুঁজে পাওয়া যায়নি।");
                 }
@@ -163,10 +139,7 @@ export function requireFarmAction(action) {
                 resolvedPondId = resolvedPondId ?? harvest.pondId;
             }
             if (!farmId && paramSaleId) {
-                const sale = await prisma.sale.findUnique({
-                    where: { id: paramSaleId },
-                    select: { farmId: true, pondId: true },
-                });
+                const sale = await farmScopeRepository.findSaleScope(paramSaleId);
                 if (!sale) {
                     throw new NotFoundError("বিক্রি রেকর্ডটি খুঁজে পাওয়া যায়নি।");
                 }
@@ -174,10 +147,7 @@ export function requireFarmAction(action) {
                 resolvedPondId = resolvedPondId ?? sale.pondId ?? undefined;
             }
             if (!farmId && paramExpenseId) {
-                const expense = await prisma.expense.findUnique({
-                    where: { id: paramExpenseId },
-                    select: { farmId: true, pondId: true },
-                });
+                const expense = await farmScopeRepository.findExpenseScope(paramExpenseId);
                 if (!expense) {
                     throw new NotFoundError("খরচ রেকর্ডটি খুঁজে পাওয়া যায়নি।");
                 }

@@ -1,4 +1,11 @@
 import { z } from "zod";
+// Load local .env (Node 20.6+ native loader) when variables are not already provided by the process/host.
+try {
+    process.loadEnvFile?.();
+}
+catch {
+    // Missing .env in CI/production is expected; platform env vars take precedence.
+}
 const EnvSchema = z.object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().int().positive().default(4000),

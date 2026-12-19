@@ -61,9 +61,8 @@ export const navGroups: SidebarNavGroup[] = [
 			{
 				title: "Support Tickets",
 				path: "/support",
-				subtitle: "Farmer helpdesk, conversations & SLA queue",
-				badge: "18",
-				icon: LifeBuoyIcon,
+							subtitle: "Farmer helpdesk, conversations & SLA queue",
+							icon: LifeBuoyIcon,
 			},
 			{
 				title: "Notifications",

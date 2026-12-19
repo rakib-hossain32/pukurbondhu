@@ -1,0 +1,64 @@
+# PukurBondhu Admin Console — Phase 12B Backend Implementation
+
+**Phase:** 12B (Production Backend, Admin API and Platform Security)  
+**Date:** 2026-12-18 · **Status:** Backend APIs implemented and verified. Phase 12C wired the Overview dashboard to these live APIs (see `ADMIN_DASHBOARD_INTEGRATION_REPORT.md`); the remaining admin modules are Phase 12D.
+
+## 1. Scope Completed
+
+The Node.js + Express 5 + TypeScript + Prisma 7 + PostgreSQL backend now implements the complete PukurBondhu ecosystem API inside a layered Modular Monolith (`backend/src/`), with strict separation between mobile endpoints (`/api/v1/*`) and administrative endpoints (`/api/v1/admin/*`).
+
+All 12 admin modules follow the standard `routes → controllers → services → repositories` layering with `validations/`, `dto/` and `mappers/` where the module has request input or entity serialization:
+
+| Module | Mount path | Layers present | Endpoints |
+|---|---|---|---|
+| `admin/auth` | `/api/v1/admin/auth` | C/S/R/V/D/M | 7 (login, MFA enroll/verify, me, sessions list/revoke, logout) |
+| `admin/dashboard` | `/api/v1/admin/dashboard` | C/S/R/V/D/M | 6 (overview, user-analytics, farm-analytics, subscription-analytics, system-health, recent-activities) |
+| `admin/users` | `/api/v1/admin/users` | C/S/R/V/D/M | 4 (list/search, deletion-requests list, deletion decision, status update) |
+| `admin/farms` | `/api/v1/admin/farms` | C/S/R/V/D | 3 (list/search, support-access grant, reason-gated support-inspect) |
+| `admin/subscriptions` | `/api/v1/admin/subscriptions` | C/S/R/V/D/M | 2 (list, update by farm) |
+| `admin/content` | `/api/v1/admin/content` | C/S/R/V/D/M | 7 (species list/upsert, announcements list/create, campaigns list/create/dispatch) |
+| `admin/support` | `/api/v1/admin/support` | C/S/R/V/D/M | 5 (tickets list/create/detail/update, message reply) |
+| `admin/monitoring` | `/api/v1/admin/monitoring` | C/S/R/V/D | 1 (overview) |
+| `admin/configuration` | `/api/v1/admin/configuration` | C/S/R/V/D/M | 4 (flags GET/PUT, settings GET/PUT) |
+| `admin/staff` | `/api/v1/admin/staff` | C/S/R/V/D/M | 5 (list, roles, create, role update, status update) |
+| `admin/audit-logs` | `/api/v1/admin/audit-logs` | C/S/R/V/D/M | 1 (read/search only — append-only) |
+| `admin/backup` | `/api/v1/admin/backup` | C/S/R/D/M | 3 (status, history, trigger) |
+
+## 2. Final Refactor Completed in Phase 12B
+
+The six remaining monolithic admin route files (`dashboard`, `support`, `content`, `monitoring`, `configuration`, `backup`) were decomposed into the standard layers without changing endpoint paths, HTTP verbs, guards, status codes or response field names (see `docs/architecture/API_COMPATIBILITY_REPORT.md`).
+
+Result: **34/34 modules** (22 core + 12 admin) have routes, controllers, services and repositories; every route file is ≤ 1.5 KB and contains no Prisma/Zod/audit logic. Enforced by `backend/tests/06-architecture-boundaries.test.ts`.
+
+## 3. Admin Authentication Model
+
+- Separate signing secret (`ADMIN_JWT_SECRET`) and JWT audience (`pukurbondhu-admin`); mobile tokens are rejected with 401.
+- Password verification uses `scrypt`; 5 failures lock the account for 15 minutes (`ADMIN_LOCKED`).
+- `SUPER_ADMIN`, `OPERATIONS_ADMIN` and `FINANCE_ADMIN` require TOTP MFA (`requiresMfa` in `AdminRole`).
+- Login flow for MFA roles: `POST /login` → `requiresMfa: true` + 5-minute `challengeToken` → `POST /mfa/enroll` (first time) → `POST /mfa/verify` with TOTP or single-use recovery code → 8-hour `accessToken`.
+- `requireAdminAuth` re-validates session row (token hash, expiry, revocation), admin status and MFA completion on every request.
+- Sessions can be listed, logged out and revoked; role changes and suspensions revoke active sessions inside a transaction.
+
+## 4. Response Conventions
+
+- Every response includes `requestId` (echoed from `x-request-id` or generated).
+- Pagination responses: `{ <items>, total, page, pageSize, requestId }` for `/admin/users`, `/admin/farms`, `/admin/support/tickets`, `/admin/audit-logs`.
+- Errors: `{ code, message, fieldErrors?, requestId }`; validation failures return HTTP 422 `VALIDATION_ERROR`.
+
+## 5. Privacy, Audit & Monitoring Hooks
+
+- All admin write services call `writeAdminAuditLog` (`admin/audit-logs/audit-writer.ts`), which redacts sensitive keys and HMAC-hashes IP addresses.
+- Phone numbers are masked in admin DTOs; password hashes, MFA secrets and session token hashes are never returned.
+- Dashboards aggregate live PostgreSQL rows (no fabricated demo numbers); empty datasets return `isEmpty: true` and `null` metrics where appropriate.
+- Monitoring reads real `ApiRequestMetricLog` rows written by the global request middleware, live DB ping latency, sync queue counts, attachment storage aggregates and backup records; external providers return `NOT_CONFIGURED`.
+
+## 6. Mobile Backward Compatibility
+
+- No mobile endpoint was changed during Phase 12B.
+- Mobile test suite (TypeScript + 13 domain/offline suites) still passes.
+- Sync push/pull behavior and tests are unchanged.
+
+## 7. Not In Scope / Next Phase
+
+- Phase 12C connected the Overview dashboard to these live APIs (see `ADMIN_DASHBOARD_INTEGRATION_REPORT.md` and `DASHBOARD_API_VERIFICATION.md`). The other 12 Admin Console pages remain Phase 12A placeholders/support view until Phase 12D.
+- External integrations (SMS, FCM, object storage, Sentry, Play Vitals, cloud backup, Play Billing) remain `NOT_CONFIGURED` until credentials are provisioned and verified.

@@ -105,7 +105,7 @@ export class AdminSupportRepository {
     return getPrisma().supportTicket.update({ where: { id: ticketId }, data });
   }
 
-  replyToTicketTx(
+  async replyToTicketTx(
     tx: Prisma.TransactionClient,
     params: {
       ticketId: string;
@@ -115,26 +115,24 @@ export class AdminSupportRepository {
       markFirstReply: boolean;
     }
   ) {
-    return (async () => {
-      const msg = await tx.supportTicketMessage.create({
-        data: {
-          ticketId: params.ticketId,
-          senderType: "ADMIN",
-          senderAdminId: params.adminId,
-          body: params.body,
-          isInternalNote: params.isInternalNote,
-        },
+    const msg = await tx.supportTicketMessage.create({
+      data: {
+        ticketId: params.ticketId,
+        senderType: "ADMIN",
+        senderAdminId: params.adminId,
+        body: params.body,
+        isInternalNote: params.isInternalNote,
+      },
+    });
+
+    if (params.markFirstReply) {
+      await tx.supportTicket.update({
+        where: { id: params.ticketId },
+        data: { firstRepliedAt: new Date(), status: "IN_PROGRESS" },
       });
+    }
 
-      if (params.markFirstReply) {
-        await tx.supportTicket.update({
-          where: { id: params.ticketId },
-          data: { firstRepliedAt: new Date(), status: "IN_PROGRESS" },
-        });
-      }
-
-      return msg;
-    })();
+    return msg;
   }
 }
 

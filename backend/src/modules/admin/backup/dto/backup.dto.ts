@@ -13,7 +13,7 @@ export interface AdminBackupRecordDto {
 }
 
 export interface AdminBackupProviderStatusDto {
-  status: CONFIGURED | NOT_CONFIGURED;
+  status: "CONFIGURED" | "NOT_CONFIGURED";
   requiredEnv: string;
 }
 

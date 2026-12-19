@@ -11,17 +11,46 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { StatusIndicator } from "@/components/data-display/indicator";
-import type { PlatformSubsystem } from "@/types/admin";
 import { cn } from "@/lib/utils";
 
+export type PlatformHealthTone =
+	| "healthy"
+	| "degraded"
+	| "critical"
+	| "unknown"
+	| "not_configured";
+
+export type PlatformHealthItem = {
+	id: string;
+	name: string;
+	detail: string;
+	value: string;
+	tone: PlatformHealthTone;
+};
+
+function indicatorColor(
+	tone: PlatformHealthTone
+): "emerald" | "amber" | "rose" | "sky" {
+	switch (tone) {
+		case "healthy":
+			return "emerald";
+		case "degraded":
+			return "amber";
+		case "critical":
+			return "rose";
+		default:
+			return "sky";
+	}
+}
+
 export function PlatformHealthList({
-	subsystems,
-	uptimePct,
+	items,
+	badgeLabel,
 	className,
 	...props
 }: ComponentProps<typeof Card> & {
-	subsystems: readonly PlatformSubsystem[];
-	uptimePct: string;
+	items: readonly PlatformHealthItem[];
+	badgeLabel: string;
 }) {
 	return (
 		<Card className={cn("flex flex-col gap-0 shadow-none dark:ring-0", className)} {...props}>
@@ -29,29 +58,29 @@ export function PlatformHealthList({
 				<div className="flex items-center justify-between gap-2">
 					<CardTitle>Platform health</CardTitle>
 					<Badge className="font-normal tabular-nums" variant="secondary">
-						{uptimePct} SLA
+						{badgeLabel}
 					</Badge>
 				</div>
-				<CardDescription>Core backend & sync services</CardDescription>
+				<CardDescription>Live backend health & sync subsystems</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-1 flex-col p-0">
 				<ul className="flex flex-1 flex-col divide-y divide-border">
-					{subsystems.map((svc) => (
-						<li className="flex items-center gap-3 px-4 py-3" key={svc.id}>
+					{items.map((item) => (
+						<li className="flex items-center gap-3 px-4 py-3" key={item.id}>
 							<StatusIndicator
-								color={svc.status === "Operational" ? "emerald" : "amber"}
-								pulse={svc.status === "Degraded"}
+								color={indicatorColor(item.tone)}
+								pulse={item.tone === "degraded" || item.tone === "critical"}
 							/>
 							<div className="min-w-0 flex-1">
 								<p className="truncate font-medium text-foreground text-sm leading-snug">
-									{svc.name}
+									{item.name}
 								</p>
 								<p className="truncate text-muted-foreground text-xs leading-snug">
-									{svc.region} · {svc.latencyMs} ms
+									{item.detail}
 								</p>
 							</div>
 							<span className="shrink-0 font-medium text-xs tabular-nums text-foreground">
-								{svc.uptimePct}
+								{item.value}
 							</span>
 						</li>
 					))}

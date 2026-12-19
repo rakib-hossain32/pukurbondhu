@@ -25,12 +25,14 @@ export async function requireMobileAuth(req, _res, next) {
         });
         if (!session ||
             session.userId !== claims.sub ||
-            session.revokedAt !== null ||
             session.expiresAt <= new Date()) {
             throw new UnauthorizedError("সেশন বাতিল বা মেয়াদোত্তীর্ণ হয়েছে।", "SESSION_REVOKED");
         }
         if (session.user.status !== "ACTIVE") {
             throw new ForbiddenError("এই ব্যবহারকারীর অ্যাকাউন্ট স্থগিত বা নিষ্ক্রিয় রয়েছে।", "ACCOUNT_INACTIVE");
+        }
+        if (session.revokedAt !== null) {
+            throw new UnauthorizedError("সেশন বাতিল বা মেয়াদোত্তীর্ণ হয়েছে।", "SESSION_REVOKED");
         }
         req.mobileUser = {
             id: session.user.id,

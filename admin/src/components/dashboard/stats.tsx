@@ -13,7 +13,9 @@ export function DashboardStats({ stats }: { stats: readonly KpiStat[] }) {
 	return (
 		<>
 			{stats.map((s) => {
-				const isFavorable = s.lowerIsBetter ? s.delta < 0 : s.delta > 0;
+				const isFavorable = s.lowerIsBetter
+					? (s.delta ?? 0) < 0
+					: (s.delta ?? 0) > 0;
 
 				return (
 					<Card className={cn("shadow-none dark:ring-0")} key={s.id}>
@@ -21,7 +23,14 @@ export function DashboardStats({ stats }: { stats: readonly KpiStat[] }) {
 							<CardTitle className="font-normal text-muted-foreground text-xs">
 								{s.label}
 							</CardTitle>
-							{s.isDemo ? (
+							{s.badge ? (
+								<Badge
+									className="h-4.5 px-1.5 font-normal text-[10px] text-muted-foreground"
+									variant="secondary"
+								>
+									{s.badge}
+								</Badge>
+							) : s.isDemo ? (
 								<Badge
 									className="h-4.5 px-1.5 font-normal text-[10px] text-muted-foreground"
 									variant="secondary"
@@ -34,13 +43,17 @@ export function DashboardStats({ stats }: { stats: readonly KpiStat[] }) {
 							<p className="font-semibold text-2xl tabular-nums text-foreground">
 								{s.value}
 							</p>
-							<div className="flex items-center gap-1.5 text-xs">
-								<Delta favorable={isFavorable} value={s.delta}>
-									<DeltaIcon />
-									<DeltaValue />
-								</Delta>
-								<span className="truncate text-muted-foreground">{s.footnote}</span>
-							</div>
+	<div className="flex items-center gap-1.5 text-xs">
+		{s.delta === null || s.delta === undefined ? null : (
+			<Delta favorable={isFavorable} value={s.delta}>
+				<DeltaIcon />
+				<DeltaValue />
+			</Delta>
+		)}
+		<span className="min-w-0 flex-1 text-muted-foreground">
+			{s.footnote}
+		</span>
+	</div>
 						</CardContent>
 					</Card>
 				);

@@ -20,26 +20,42 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useAdminSession } from "@/components/layout/admin-session-context";
 
-const operator = {
-	name: "Tanvir Ahmed",
-	initials: "TA",
-	email: "ops-admin@pukurbondhu.demo",
-	role: "Platform Super Admin",
-};
+function initials(name: string): string {
+	const parts = name.trim().split(/\s+/).filter(Boolean);
+	if (parts.length === 0) return "AD";
+	if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+	return `${parts[0]![0] ?? ""}${parts[parts.length - 1]![0] ?? ""}`.toUpperCase();
+}
 
 export function NavUser() {
+	const admin = useAdminSession();
+	const name = admin?.displayName ?? "Not signed in";
+	const role = admin
+		? admin.roleCode.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
+		: "Sign in required";
+	const fallbackInitials = admin ? initials(admin.displayName) : "?";
+
+	async function handleSignOut() {
+		await fetch("/api/admin/auth/logout", {
+			method: "POST",
+			credentials: "same-origin",
+		}).catch(() => null);
+		window.location.replace("/login");
+	}
+
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
 				<button
-					aria-label={`Account menu for ${operator.name}`}
+					aria-label={`Account menu for ${name}`}
 					className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					type="button"
 				>
 					<Avatar className="size-8">
 						<AvatarFallback className="bg-primary/12 text-primary font-medium text-xs">
-							{operator.initials}
+							{fallbackInitials}
 						</AvatarFallback>
 					</Avatar>
 				</button>
@@ -49,16 +65,17 @@ export function NavUser() {
 					<DropdownMenuLabel className="flex items-center gap-2.5 font-normal">
 						<Avatar className="size-8 shrink-0">
 							<AvatarFallback className="bg-primary/12 text-primary font-medium text-xs">
-								{operator.initials}
+								{fallbackInitials}
 							</AvatarFallback>
 						</Avatar>
 						<div className="min-w-0">
-							<p className="truncate font-medium text-foreground text-sm">
-								{operator.name}
-							</p>
-							<p className="truncate text-muted-foreground text-xs">
-								{operator.role}
-							</p>
+							<p className="truncate font-medium text-foreground text-sm">{name}</p>
+							<p className="truncate text-muted-foreground text-xs">{role}</p>
+							{admin ? (
+								<p className="truncate text-muted-foreground text-[11px]">
+									{admin.email}
+								</p>
+							) : null}
 						</div>
 					</DropdownMenuLabel>
 				</DropdownMenuGroup>
@@ -109,13 +126,21 @@ export function NavUser() {
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator />
 				<DropdownMenuGroup>
-					<DropdownMenuItem disabled variant="destructive">
-						<LogOutIcon />
-						Sign out (Preview mode)
-					</DropdownMenuItem>
+					{admin ? (
+						<DropdownMenuItem onSelect={handleSignOut} variant="destructive">
+							<LogOutIcon />
+							Sign out
+						</DropdownMenuItem>
+					) : (
+						<DropdownMenuItem asChild>
+							<Link href="/login">
+								<LogOutIcon />
+								Sign in
+							</Link>
+						</DropdownMenuItem>
+					)}
 				</DropdownMenuGroup>
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);
 }
-
