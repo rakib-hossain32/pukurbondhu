@@ -2,6 +2,7 @@ import { hashPassword } from "../../src/common/security/crypto.js";
 import type { TestHarness } from "../helpers/test-harness.js";
 import {
   api,
+  completeMfaLogin,
   currentTotp,
   describeResponse,
   objectOf,
@@ -13,10 +14,6 @@ import type { FiveAdmins, MobileFarmer } from "./phase12d-audit-fixtures.js";
 
 function tokenOf(response: ApiResult): string {
   return stringOf(objectOf(response.body).accessToken) ?? "";
-}
-
-function sessionIdOf(response: ApiResult): string {
-  return stringOf(objectOf(response.body).sessionId) ?? "";
 }
 
 function errorCode(response: ApiResult): string {
@@ -214,14 +211,13 @@ export async function runAuthAudit(params: {
   });
 
   // AUTH-08: expired server-side session rejects even a validly signed JWT.
-  const contentLoginA = await api(h.app, "POST", "/api/v1/admin/auth/login", {
-    body: {
-      email: admins.CONTENT_MANAGER.adminAccount.email,
-      password: admins.CONTENT_MANAGER.password,
-    },
+  const contentLoginA = await completeMfaLogin(h.app, {
+    email: admins.CONTENT_MANAGER.adminAccount.email,
+    password: admins.CONTENT_MANAGER.password,
+    totpSecret: admins.CONTENT_MANAGER.totpSecret,
   });
-  const contentTokenA = tokenOf(contentLoginA);
-  const contentSessionA = sessionIdOf(contentLoginA);
+  const contentTokenA = contentLoginA.token;
+  const contentSessionA = contentLoginA.sessionId;
   if (contentSessionA) {
     await h.prisma.adminSession.update({
       where: { id: contentSessionA },
@@ -243,14 +239,13 @@ export async function runAuthAudit(params: {
   });
 
   // AUTH-09: logout revokes session immediately and old token cannot be reused.
-  const contentLoginB = await api(h.app, "POST", "/api/v1/admin/auth/login", {
-    body: {
-      email: admins.CONTENT_MANAGER.adminAccount.email,
-      password: admins.CONTENT_MANAGER.password,
-    },
+  const contentLoginB = await completeMfaLogin(h.app, {
+    email: admins.CONTENT_MANAGER.adminAccount.email,
+    password: admins.CONTENT_MANAGER.password,
+    totpSecret: admins.CONTENT_MANAGER.totpSecret,
   });
-  const contentTokenB = tokenOf(contentLoginB);
-  const contentSessionB = sessionIdOf(contentLoginB);
+  const contentTokenB = contentLoginB.token;
+  const contentSessionB = contentLoginB.sessionId;
   const logoutRes = await api(h.app, "POST", "/api/v1/admin/auth/logout", {
     token: contentTokenB,
   });
@@ -274,14 +269,13 @@ export async function runAuthAudit(params: {
   });
 
   // AUTH-10: admins may revoke their own session; only admin.staff.manage may revoke another admin's session.
-  const supportLoginC = await api(h.app, "POST", "/api/v1/admin/auth/login", {
-    body: {
-      email: admins.SUPPORT_AGENT.adminAccount.email,
-      password: admins.SUPPORT_AGENT.password,
-    },
+  const supportLoginC = await completeMfaLogin(h.app, {
+    email: admins.SUPPORT_AGENT.adminAccount.email,
+    password: admins.SUPPORT_AGENT.password,
+    totpSecret: admins.SUPPORT_AGENT.totpSecret,
   });
-  const supportTokenC = tokenOf(supportLoginC);
-  const supportSessionC = sessionIdOf(supportLoginC);
+  const supportTokenC = supportLoginC.token;
+  const supportSessionC = supportLoginC.sessionId;
   const crossRevoke = await api(
     h.app,
     "DELETE",
@@ -342,32 +336,33 @@ export async function runAuthAudit(params: {
     },
   });
 
-  if (probeSecret) {
-    const verifyWithAccessToken = await api(
-      h.app,
-      "POST",
-      "/api/v1/admin/auth/mfa/verify",
-      {
-        token: probeOne.accessToken,
-        body: { code: currentTotp(probeSecret) },
-      }
-    );
-    audit.check({
-      id: "AUTH-12",
-      section,
-      name: "MFA verification rejects non-challenge access tokens",
-      expected: "HTTP 401/403 for admin_access token on /auth/mfa/verify",
-      actual: `${describeResponse(verifyWithAccessToken)} accessTokenIssued=${Boolean(tokenOf(verifyWithAccessToken))}`,
-      pass:
-        verifyWithAccessToken.status === 401 ||
-        verifyWithAccessToken.status === 403,
-      severity: "High",
-      evidence: {
-        status: verifyWithAccessToken.status,
-        accessTokenIssued: Boolean(tokenOf(verifyWithAccessToken)),
+  const verifyWithAccessToken = await api(
+    h.app,
+    "POST",
+    "/api/v1/admin/auth/mfa/verify",
+    {
+      token: probeOne.accessToken,
+      body: {
+        code: currentTotp(probeSecret ?? probeOne.totpSecret ?? ""),
       },
-    });
-  }
+    }
+  );
+  audit.check({
+    id: "AUTH-12",
+    section,
+    name: "MFA verification rejects non-challenge access tokens",
+    expected: "HTTP 401/403 for admin_access token on /auth/mfa/verify",
+    actual: `${describeResponse(verifyWithAccessToken)} accessTokenIssued=${Boolean(tokenOf(verifyWithAccessToken))}`,
+    pass:
+      (verifyWithAccessToken.status === 401 ||
+        verifyWithAccessToken.status === 403) &&
+      !tokenOf(verifyWithAccessToken),
+    severity: "High",
+    evidence: {
+      status: verifyWithAccessToken.status,
+      accessTokenIssued: Boolean(tokenOf(verifyWithAccessToken)),
+    },
+  });
 
   const revokedProbe = await h.createAndAuthenticateAdmin({
     email: "phase12d-mfa-revoked-probe@pukurbondhu.test",

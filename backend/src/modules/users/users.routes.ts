@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireMobileAuth } from "../../common/guards/mobile-auth.guard.js";
+import { requireMobileAuth } from "../auth/guards/mobile-auth.guard.js";
 import { validateBody } from "../../common/validation/validate.js";
 import { usersController } from "./controllers/users.controller.js";
 import { UpdateProfileSchema } from "./validations/users.validation.js";

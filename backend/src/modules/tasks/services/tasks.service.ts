@@ -2,7 +2,7 @@ import { ForbiddenError, NotFoundError } from "../../../common/errors/app-error.
 import {
   assertPondInScope,
   resolveFarmMembership,
-} from "../../../common/guards/farm-scope.guard.js";
+} from "../../farms/guards/farm-scope.guard.js";
 import type { FarmAuthContext } from "../../../types/express.js";
 import type { TaskDto } from "../dto/tasks.dto.js";
 import { toTaskDto } from "../mappers/tasks.mapper.js";

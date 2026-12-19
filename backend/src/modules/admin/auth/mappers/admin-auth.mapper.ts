@@ -23,6 +23,7 @@ export function toSanitizedAdminProfileDto(admin: {
 export function toAdminSessionSummaryDto(session: {
   id: string;
   mfaVerified: boolean;
+  stepUpVerifiedAt?: Date | null;
   userAgent: string;
   expiresAt: Date;
   revokedAt: Date | null;
@@ -32,6 +33,7 @@ export function toAdminSessionSummaryDto(session: {
   return {
     id: session.id,
     mfaVerified: session.mfaVerified,
+    stepUpVerifiedAt: session.stepUpVerifiedAt ?? null,
     userAgent: session.userAgent,
     expiresAt: session.expiresAt,
     revokedAt: session.revokedAt,

@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
-import { getPrisma } from "../../database/prisma-client.js";
-import { ForbiddenError, UnauthorizedError } from "../errors/app-error.js";
-import { hashOpaqueToken, verifyAdminToken } from "../security/crypto.js";
+import { ForbiddenError, UnauthorizedError } from "../../../../common/errors/app-error.js";
+import { hashOpaqueToken, verifyAdminToken } from "../../../../common/security/crypto.js";
+import { adminAuthRepository } from "../repositories/admin-auth.repository.js";
 
 export async function requireAdminAuth(
   req: Request,
@@ -33,25 +33,10 @@ export async function requireAdminAuth(
       );
     }
 
-    const prisma = getPrisma();
     const tokenHash = hashOpaqueToken(token);
-    const session = await prisma.adminSession.findUnique({
-      where: { id: claims.sessionId },
-      include: {
-        admin: {
-          include: {
-            role: {
-              include: {
-                permissions: {
-                  include: { permission: true },
-                },
-              },
-            },
-            mfa: true,
-          },
-        },
-      },
-    });
+    const session = await adminAuthRepository.findSessionWithAdminAndMfa(
+      claims.sessionId
+    );
 
     if (
       !session ||
@@ -73,13 +58,11 @@ export async function requireAdminAuth(
       );
     }
 
-    if (session.admin.role.requiresMfa) {
-      if (!session.admin.mfa?.isEnabled || !session.mfaVerified || !claims.mfaVerified) {
-        throw new ForbiddenError(
-          "Multi-factor authentication verification is mandatory for this privileged role.",
-          "MFA_REQUIRED"
-        );
-      }
+    if (!session.admin.mfa?.isEnabled || !session.mfaVerified || !claims.mfaVerified) {
+      throw new ForbiddenError(
+        "Multi-factor authentication verification is mandatory for all administrative roles.",
+        "MFA_REQUIRED"
+      );
     }
 
     req.adminUser = {
@@ -90,6 +73,8 @@ export async function requireAdminAuth(
       roleCode: session.admin.role.code,
       requiresMfa: session.admin.role.requiresMfa,
       mfaVerified: session.mfaVerified,
+      mfaVerifiedAt: session.mfaVerifiedAt,
+      stepUpVerifiedAt: session.stepUpVerifiedAt,
       sessionId: session.id,
       permissions: new Set(
         session.admin.role.permissions.map((rp) => rp.permission.code)

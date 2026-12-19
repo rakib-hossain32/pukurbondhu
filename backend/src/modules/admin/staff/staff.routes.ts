@@ -1,6 +1,7 @@
 import { Router } from "express";
-import { requireAdminAuth } from "../../../common/guards/admin-auth.guard.js";
-import { requireAdminPermission } from "../../../common/guards/admin-permission.guard.js";
+import { requireAdminAuth } from "../auth/guards/admin-auth.guard.js";
+import { requireAdminPermission } from "../auth/guards/admin-permission.guard.js";
+import { requireRecentAdminStepUp } from "../auth/guards/admin-step-up.guard.js";
 import { validateBody } from "../../../common/validation/validate.js";
 import { adminStaffController } from "./controllers/staff.controller.js";
 import {
@@ -30,6 +31,7 @@ export function createAdminStaffRouter(): Router {
     "/",
     requireAdminAuth,
     requireAdminPermission("admin.staff.manage"),
+    requireRecentAdminStepUp(),
     validateBody(CreateStaffSchema),
     adminStaffController.create
   );
@@ -38,6 +40,7 @@ export function createAdminStaffRouter(): Router {
     "/:adminId/role",
     requireAdminAuth,
     requireAdminPermission("admin.staff.manage"),
+    requireRecentAdminStepUp(),
     validateBody(UpdateStaffRoleSchema),
     adminStaffController.updateRole
   );
@@ -46,6 +49,7 @@ export function createAdminStaffRouter(): Router {
     "/:adminId/status",
     requireAdminAuth,
     requireAdminPermission("admin.staff.manage"),
+    requireRecentAdminStepUp(),
     validateBody(UpdateStaffStatusSchema),
     adminStaffController.updateStatus
   );

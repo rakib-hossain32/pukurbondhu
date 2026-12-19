@@ -9,7 +9,7 @@ import {
   assertFarmActionAllowed,
   assertPondInScope,
   resolveFarmMembership,
-} from "../../../common/guards/farm-scope.guard.js";
+} from "../../farms/guards/farm-scope.guard.js";
 import type {
   AuthenticatedMobileUser,
   FarmAuthContext,

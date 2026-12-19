@@ -2,7 +2,27 @@ import { ZodError } from "zod";
 import { Prisma } from "../../../generated/prisma/client.js";
 import { AppError } from "../errors/app-error.js";
 import { logger } from "../logging/logger.js";
-export function errorHandlerMiddleware(err, req, res, _next) {
+function getBodyParserErrorCode(err) {
+    if (!(err instanceof Error)) {
+        return null;
+    }
+    const parserError = err;
+    if (parserError.type === "entity.parse.failed" ||
+        (err instanceof SyntaxError && parserError.status === 400)) {
+        return "INVALID_JSON";
+    }
+    if (parserError.type === "entity.too.large" ||
+        parserError.status === 413 ||
+        parserError.statusCode === 413) {
+        return "PAYLOAD_TOO_LARGE";
+    }
+    return null;
+}
+export function errorHandlerMiddleware(err, req, res, next) {
+    if (res.headersSent) {
+        next(err);
+        return;
+    }
     const requestId = req.requestId ?? "req-unknown";
     if (err instanceof AppError) {
         res.status(err.statusCode).json({
@@ -10,6 +30,23 @@ export function errorHandlerMiddleware(err, req, res, _next) {
             message: err.message,
             ...(err.fieldErrors ? { fieldErrors: err.fieldErrors } : {}),
             ...(err.details !== undefined ? { details: err.details } : {}),
+            requestId,
+        });
+        return;
+    }
+    const bodyParserError = getBodyParserErrorCode(err);
+    if (bodyParserError === "INVALID_JSON") {
+        res.status(400).json({
+            code: "INVALID_JSON",
+            message: "Malformed JSON request body.",
+            requestId,
+        });
+        return;
+    }
+    if (bodyParserError === "PAYLOAD_TOO_LARGE") {
+        res.status(413).json({
+            code: "PAYLOAD_TOO_LARGE",
+            message: "Request body exceeds the allowed size limit.",
             requestId,
         });
         return;
@@ -65,7 +102,9 @@ export function errorHandlerMiddleware(err, req, res, _next) {
     }
     logger.error("unhandled_server_error", {
         requestId,
-        path: req.originalUrl,
+        method: req.method,
+        path: req.originalUrl.split("?")[0] ?? req.path,
+        errorName: err instanceof Error ? err.name : typeof err,
         error: errMsg,
     });
     res.status(500).json({

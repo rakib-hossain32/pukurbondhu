@@ -1,6 +1,7 @@
 import { redactSensitiveObject } from "../middleware/redact-sensitive.js";
+import { env } from "../../config/env.js";
 function writeLog(level, message, meta) {
-    if (process.env.NODE_ENV === "test" && level === "info") {
+    if (env.isTest && level === "info") {
         return;
     }
     const entry = {

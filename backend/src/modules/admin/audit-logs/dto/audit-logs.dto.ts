@@ -1,4 +1,7 @@
 import type { AuditResult } from "../../../../../generated/prisma/client.js";
+import type { WriteAdminAuditParams } from "../../../../common/audit/types.js";
+
+export type { WriteAdminAuditParams };
 
 export interface AdminAuditLogDto {
   id: string;
@@ -20,15 +23,3 @@ export interface AdminAuditLogDto {
   } | null;
 }
 
-export interface WriteAdminAuditParams {
-  adminId: string | null;
-  action: string;
-  targetType: string;
-  targetId: string;
-  reason: string;
-  requestId: string;
-  ip?: string;
-  before?: unknown;
-  after?: unknown;
-  result?: AuditResult;
-}

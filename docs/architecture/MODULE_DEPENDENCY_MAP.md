@@ -1,8 +1,8 @@
 # PukurBondhu Backend — Module Dependency Map
 
-**Verified from actual imports** on 2026-12-18. Dependency direction: `routes -> controllers -> services -> repositories -> Prisma`. Cross-module references from services/mappers are listed below.
+**Verified from actual imports** on 2026-12-19 (AB-02). Dependency direction: `routes -> guards + validations + controllers -> services -> repositories -> Prisma`. Cross-module references from services, guards, and mappers are listed below.
 
-## 1. Platform Layer (`src/app.ts` -> `/api/v1`)
+## 1. Platform Layer (`src/bootstrap/routes.ts` -> `/api/v1`)
 
 ```text
 /api/v1/health                       (inline)
@@ -38,12 +38,16 @@
 | `sync/services/sync.service.ts` | `ponds` (`pondsService`, `toPondDto`), `feed` (`feedService`), `expenses` (`expensesService`, `toExpenseDto`), `water-quality` (`waterQualityService`), `culture-cycles` (`toCultureCycleDto`), `sales` (`toSaleDto`) | Offline sync push reuses the exact direct-endpoint business rules and pulls DTO-mapped collections |
 | `feed/mappers/feed.mapper.ts` | `inventory/mappers/inventory.mapper.ts` | Re-exports `toFeedProductDto` so feed views share the inventory product contract |
 | `payments/mappers/payments.mapper.ts` | `sales/mappers/sales.mapper.ts` | Re-exports `toSaleDto` / `toPaymentDto` for payment responses |
-| All admin write services (`auth`, `users`, `farms`, `subscriptions`, `content`, `support`, `configuration`, `staff`, `backup`) | `admin/audit-logs/audit-writer.ts` | Append-only admin audit trail |
-| `admin/dashboard/services/dashboard.service.ts` | `admin/audit-logs/mappers/audit-logs.mapper.ts` | Reuse canonical audit DTO in `recent-activities` |
-| `admin/guards/admin-permission.guard.ts` (common) | `admin/audit-logs/audit-writer.ts` | Records `PERMISSION_ESCALATION_ATTEMPT` on denial |
-| `admin/farms/farms.routes.ts` -> `common/guards/admin-support-access.guard.ts` -> `admin/farms` support grant data | `supportAccessGrants` table | Time-limited, reason-gated farm inspection |
+| All admin write services (`auth`, `users`, `farms`, `subscriptions`, `content`, `support`, `configuration`, `staff`, `backup`) | `common/audit/admin-audit-writer.ts` | Append-only admin audit trail; shared writer avoids the former `admin/audit-logs ↔ admin/auth` cycle |
+| `admin/dashboard/services/dashboard.service.ts` | `admin/audit-logs/services/audit-logs.service.ts` (`getRecentAuditLogs`) | Reuse canonical audit DTO in `recent-activities` without querying `adminAuditLog` directly |
+| `admin/auth/guards/admin-permission.guard.ts` | `common/audit/admin-audit-writer.ts` | Records `PERMISSION_ESCALATION_ATTEMPT` on denial |
+| `admin/farms/farms.routes.ts` -> `admin/support/guards/admin-support-access.guard.ts` -> `admin/support/repositories/support.repository.ts` | `supportAccessGrants` table | Time-limited, reason-gated farm inspection |
+| `auth/guards/mobile-auth.guard.ts` | `auth/repositories/auth.repository.ts` (`findSessionForAuth`) | Session/user validation for mobile tokens |
+| `admin/auth/guards/admin-auth.guard.ts` | `admin/auth/repositories/admin-auth.repository.ts` (`findSessionWithAdminAndMfa`) | Session/admin/MFA validation for admin tokens |
+| `farms/guards/farm-scope.guard.ts` | `farms/repositories/farm-scope.repository.ts` | Farm membership, pond scope, and financial action authorization |
+| `farms`, `expenses`, `feed` services | `database/transactions/idempotency.ts` | Transaction-scoped `Idempotency-Key` replay/conflict handling |
 
-Global (every module): `common/*` guards/errors/validation/security/middleware, `config/env`, `database/prisma-client`, `generated/prisma/client`.
+Global (every module): `common/*` errors/validation/security/middleware/audit, `config/env`, `database/prisma-client`, `generated/prisma/client`. Module-owned guards/repositories use their own module's data access; `common/*` never imports the Prisma client directly.
 
 ## 3. Module Groups
 
@@ -58,5 +62,44 @@ Global (every module): `common/*` guards/errors/validation/security/middleware, 
 
 - Admin tokens (`audience: pukurbondhu-admin`, `ADMIN_JWT_SECRET`) are rejected on mobile endpoints and vice versa (test `03`).
 - Admin routes never mount mobile guards; mobile routes never accept admin tokens.
-- Mobile endpoints scope every farm resource through `requireFarmAction` + `farm-scope.guard.ts` (owner/manager/worker/accountant pond scope + financial blackouts).
+- Mobile endpoints scope every farm resource through `requireFarmAction` + `modules/farms/guards/farm-scope.guard.ts` (owner/manager/worker/accountant pond scope + financial blackouts).
 - Admin farm data access requires `admin.farms.read`; raw farm inspection additionally requires an unexpired `SupportAccessGrant` with matching admin/ticket and the `x-support-reason` header.
+- Module dependencies are acyclic, and no admin module imports a mobile/farm module (or vice versa); both rules are enforced by `tests/06-architecture-boundaries.test.ts`.
+
+## 5. Cross-Module Edge List (Verified 2026-12-19)
+
+```text
+admin/audit-logs -> admin/auth
+admin/backup -> admin/auth
+admin/configuration -> admin/auth
+admin/content -> admin/auth
+admin/dashboard -> admin/audit-logs, admin/auth
+admin/farms -> admin/auth, admin/support
+admin/monitoring -> admin/auth
+admin/staff -> admin/auth
+admin/subscriptions -> admin/auth
+admin/support -> admin/auth
+admin/users -> admin/auth
+culture-cycles -> auth, farms
+expenses -> auth, farms
+farm-members -> auth, farms
+farms -> auth
+feed -> auth, farms, inventory
+fish-health -> auth, farms
+growth -> auth, farms
+harvest -> auth, farms
+inventory -> auth, farms
+notifications -> auth
+payments -> auth, farms, sales
+ponds -> auth, farms
+reports -> auth, farms
+sales -> auth, farms
+stocking -> auth, farms
+subscriptions -> auth, farms
+sync -> auth, culture-cycles, expenses, farms, feed, ponds, sales, water-quality
+tasks -> auth, farms
+users -> auth
+water-quality -> auth, farms
+```
+
+`admin/auth` is now a leaf module: it depends on `common/audit/admin-audit-writer.ts` and its own repository, not on `admin/audit-logs`. The compatibility shim at `modules/admin/audit-logs/audit-writer.ts` re-exports the shared writer for any existing internal import.

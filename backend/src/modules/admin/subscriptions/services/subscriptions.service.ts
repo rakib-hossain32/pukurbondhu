@@ -1,6 +1,6 @@
 import { NotFoundError } from "../../../../common/errors/app-error.js";
 import type { AuthenticatedAdminUser } from "../../../../types/express.js";
-import { writeAdminAuditLog } from "../../audit-logs/audit-writer.js";
+import { writeAdminAuditLog } from "../../../../common/audit/admin-audit-writer.js";
 import type { AdminSubscriptionDto } from "../dto/subscriptions.dto.js";
 import { toAdminSubscriptionDto } from "../mappers/subscriptions.mapper.js";
 import {

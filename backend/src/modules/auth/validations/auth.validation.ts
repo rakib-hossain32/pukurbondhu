@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { BD_PHONE_REGEX } from "../../../common/validation/patterns.js";
 
-export const BD_PHONE_REGEX = /^\+8801[3-9]\d{8}$/;
+export { BD_PHONE_REGEX };
 
 export const RequestOtpSchema = z.object({
   phone: z.string().regex(BD_PHONE_REGEX, "বাংলাদেশি মোবাইল নম্বর (+8801XXXXXXXXX) দিন।"),

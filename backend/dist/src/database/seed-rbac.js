@@ -57,8 +57,8 @@ export const ROLE_PERMISSION_MAP = {
     },
     SUPPORT_AGENT: {
         name: "Customer Support Specialist",
-        description: "Handles support tickets with reason-gated access only to approved farms",
-        requiresMfa: false,
+        description: "Handles support tickets with reason-gated access only to approved farms (MFA required)",
+        requiresMfa: true,
         permissions: [
             "admin.dashboard.read",
             "admin.users.read",
@@ -69,8 +69,8 @@ export const ROLE_PERMISSION_MAP = {
     },
     CONTENT_MANAGER: {
         name: "Aquaculture Content Manager",
-        description: "Publishes curated fish species, non-diagnostic guides & announcements",
-        requiresMfa: false,
+        description: "Publishes curated fish species, non-diagnostic guides & announcements (MFA required)",
+        requiresMfa: true,
         permissions: ["admin.dashboard.read", "admin.content.manage"],
     },
 };

@@ -11,7 +11,7 @@ All 12 admin modules follow the standard `routes → controllers → services �
 
 | Module | Mount path | Layers present | Endpoints |
 |---|---|---|---|
-| `admin/auth` | `/api/v1/admin/auth` | C/S/R/V/D/M | 7 (login, MFA enroll/verify, me, sessions list/revoke, logout) |
+| `admin/auth` | `/api/v1/admin/auth` | C/S/R/V/D/M | 10 (login, MFA enroll/verify, me, sessions list/revoke-all/revoke-one, logout, step-up, password change) |
 | `admin/dashboard` | `/api/v1/admin/dashboard` | C/S/R/V/D/M | 6 (overview, user-analytics, farm-analytics, subscription-analytics, system-health, recent-activities) |
 | `admin/users` | `/api/v1/admin/users` | C/S/R/V/D/M | 4 (list/search, deletion-requests list, deletion decision, status update) |
 | `admin/farms` | `/api/v1/admin/farms` | C/S/R/V/D | 3 (list/search, support-access grant, reason-gated support-inspect) |
@@ -34,10 +34,10 @@ Result: **34/34 modules** (22 core + 12 admin) have routes, controllers, service
 
 - Separate signing secret (`ADMIN_JWT_SECRET`) and JWT audience (`pukurbondhu-admin`); mobile tokens are rejected with 401.
 - Password verification uses `scrypt`; 5 failures lock the account for 15 minutes (`ADMIN_LOCKED`).
-- `SUPER_ADMIN`, `OPERATIONS_ADMIN` and `FINANCE_ADMIN` require TOTP MFA (`requiresMfa` in `AdminRole`).
-- Login flow for MFA roles: `POST /login` → `requiresMfa: true` + 5-minute `challengeToken` → `POST /mfa/enroll` (first time) → `POST /mfa/verify` with TOTP or single-use recovery code → 8-hour `accessToken`.
-- `requireAdminAuth` re-validates session row (token hash, expiry, revocation), admin status and MFA completion on every request.
-- Sessions can be listed, logged out and revoked; role changes and suspensions revoke active sessions inside a transaction.
+- Every administrative role (`SUPER_ADMIN`, `OPERATIONS_ADMIN`, `SUPPORT_AGENT`, `CONTENT_MANAGER`, `FINANCE_ADMIN`) requires TOTP MFA; login always returns a 5-minute challenge and never an access token.
+- MFA enrollment and verification accept only `admin_mfa_challenge` bearer tokens bound to the exact session token hash; verification rotates the hash atomically (single-use challenge), validates active/unrevoked/unexpired session state, and supports single-use recovery codes.
+- `requireAdminAuth` re-validates session row (token hash, expiry, revocation), admin status, universal MFA completion, and JWT claims on every request.
+- High-risk operations require recent MFA step-up (10-minute window); password change verifies the current password, rejects reuse, and revokes all sessions transactionally. Sessions can be listed, logged out, revoked individually, or revoked in bulk; role changes, suspensions, and failed MFA/step-up thresholds revoke active sessions.
 
 ## 4. Response Conventions
 

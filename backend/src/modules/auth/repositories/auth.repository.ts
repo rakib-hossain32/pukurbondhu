@@ -81,6 +81,13 @@ export class AuthRepository {
     return tx.userSession.create({ data });
   }
 
+  findSessionForAuth(sessionId: string) {
+    return getPrisma().userSession.findUnique({
+      where: { id: sessionId },
+      include: { user: true },
+    });
+  }
+
   findSessionByRefreshTokenHash(refreshTokenHash: string) {
     return getPrisma().userSession.findUnique({
       where: { refreshTokenHash },

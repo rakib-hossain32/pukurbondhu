@@ -3,6 +3,7 @@ import {
   api,
   arrayOf,
   describeResponse,
+  completeMfaLogin,
   hasForbiddenField,
   objectOf,
   stringOf,
@@ -230,13 +231,11 @@ export async function runOperationsPrivacyAudit(
         reason: "Phase 12D staff lifecycle verification",
       },
     });
-    const staffLoginOne = await api(h.app, "POST", "/api/v1/admin/auth/login", {
-      body: {
-        email: "phase12d-ops-lifecycle@pukurbondhu.test",
-        password: staffPassword,
-      },
+    const staffLoginOne = await completeMfaLogin(h.app, {
+      email: "phase12d-ops-lifecycle@pukurbondhu.test",
+      password: staffPassword,
     });
-    const staffTokenOne = stringOf(objectOf(staffLoginOne.body).accessToken) ?? "";
+    const staffTokenOne = staffLoginOne.token;
     const staffAccountId =
       stringOf(objectOf(objectOf(createStaff.body).adminAccount).id) ?? "";
     const suspendStaff = await api(
@@ -277,13 +276,12 @@ export async function runOperationsPrivacyAudit(
         },
       }
     );
-    const staffLoginTwo = await api(h.app, "POST", "/api/v1/admin/auth/login", {
-      body: {
-        email: "phase12d-ops-lifecycle@pukurbondhu.test",
-        password: staffPassword,
-      },
+    const staffLoginTwo = await completeMfaLogin(h.app, {
+      email: "phase12d-ops-lifecycle@pukurbondhu.test",
+      password: staffPassword,
+      totpSecret: staffLoginOne.secret,
     });
-    const staffTokenTwo = stringOf(objectOf(staffLoginTwo.body).accessToken) ?? "";
+    const staffTokenTwo = staffLoginTwo.token;
     const staffRoleChange = await api(
       h.app,
       "PATCH",
@@ -307,7 +305,7 @@ export async function runOperationsPrivacyAudit(
       section: opsSection,
       name: "Staff create, suspend, reactivate and role change revoke sessions correctly",
       expected: "create 201, suspend blocks token/login, reactivate restores login, role change revokes old token",
-      actual: `create=${describeResponse(createStaff)} suspend=${describeResponse(suspendStaff)} suspendedMe=${suspendedStaffMe.status} suspendedLogin=${describeResponse(suspendedStaffLogin)} reactivate=${describeResponse(reactivateStaff)} login2=${describeResponse(staffLoginTwo)} roleChange=${describeResponse(staffRoleChange)} oldToken=${oldStaffTokenAfterRoleChange.status}`,
+      actual: `create=${describeResponse(createStaff)} suspend=${describeResponse(suspendStaff)} suspendedMe=${suspendedStaffMe.status} suspendedLogin=${describeResponse(suspendedStaffLogin)} reactivate=${describeResponse(reactivateStaff)} login2TokenPresent=${Boolean(staffTokenTwo)} roleChange=${describeResponse(staffRoleChange)} oldToken=${oldStaffTokenAfterRoleChange.status}`,
       pass:
         createStaff.status === 201 &&
         suspendStaff.status === 200 &&
@@ -315,7 +313,7 @@ export async function runOperationsPrivacyAudit(
         suspendedStaffLogin.status === 403 &&
         codeOfBody(suspendedStaffLogin) === "ADMIN_ACCOUNT_INACTIVE" &&
         reactivateStaff.status === 200 &&
-        staffLoginTwo.status === 200 &&
+        Boolean(staffTokenTwo) &&
         staffRoleChange.status === 200 &&
         oldStaffTokenAfterRoleChange.status === 401,
     });

@@ -1,6 +1,6 @@
 # PukurBondhu Backend — Security Architecture Report
 
-**Date:** 2026-12-18 · **Scope:** `backend/` authentication, authorization, tenancy, privacy and audit enforcement.
+**Date:** 2026-12-19 (AB-02 update; original 2026-12-18) · **Scope:** `backend/` authentication, authorization, tenancy, privacy and audit enforcement.
 
 ## 1. Trust Boundaries
 
@@ -38,7 +38,8 @@ Cross-domain token use is rejected (`03-admin-auth-mfa-and-sessions.test.ts`). P
 - **5 roles × 15 permissions** seeded in `database/seed-rbac.ts` (full matrix in `docs/implementation/admin-console/ADMIN_RBAC_VERIFICATION.md`).
 - `requireAdminAuth` validates signature, audience, session existence, token-hash match, expiry, revocation, account status and MFA completion on every request — no reliance on frontend hiding.
 - `requireAdminPermission(code)` returns 403 `ADMIN_PERMISSION_DENIED` and writes a `PERMISSION_ESCALATION_ATTEMPT` audit row with `result=DENIED`.
-- Mobile authorization uses `requireFarmAction(...)` backed by `farm-scope.guard.ts`: resolves membership per farm, enforces worker pond assignment scope, blocks financial reads/writes for workers/managers, and rejects cross-farm resource IDs.
+- Mobile authorization uses `requireFarmAction(...)` backed by `modules/farms/guards/farm-scope.guard.ts`: resolves membership per farm, enforces worker pond assignment scope, blocks financial reads/writes for workers/managers, and rejects cross-farm resource IDs.
+- Guards are owned by their modules (`auth/guards`, `admin/auth/guards`, `admin/support/guards`, `farms/guards`); no shared `common/guards` directory exists. `tests/06-architecture-boundaries.test.ts` enforces guard ownership and forbids admin/mobile cross-imports.
 
 ## 5. Privacy & Data Minimization
 
@@ -51,11 +52,12 @@ Cross-domain token use is rejected (`03-admin-auth-mfa-and-sessions.test.ts`). P
 ## 6. Transport & Platform Hardening
 
 - `helmet()` security headers; `x-powered-by` disabled.
-- CORS allowlist from `CORS_ALLOWED_ORIGINS` with `credentials: true`; unknown origins rejected.
+- CORS allowlist from `CORS_ALLOWED_ORIGINS` with `credentials: true`; unknown origins return `403 CORS_ORIGIN_DENIED` with a request ID.
 - JSON body capped at `1mb`.
+- Malformed JSON returns `400 INVALID_JSON`; oversized bodies return `413 PAYLOAD_TOO_LARGE`; both carry a request ID.
 - Rate limits: general `/api/v1` 180 req/min per IP; mobile OTP 10/10 min; admin auth 15/15 min (higher ceilings in `NODE_ENV=test` only).
 - Central error handler hides internals; auth tokens are never logged.
-- `requestContextMiddleware` attaches a request ID to responses and structured logs for traceability.
+- `requestContextMiddleware` runs first, sanitizes caller `x-request-id` values (`[A-Za-z0-9._:-]{1,128}`), and attaches a request ID to responses, structured logs, and request metrics for traceability.
 
 ## 7. External Integration Honesty
 
@@ -63,4 +65,6 @@ SMS OTP gateway, object storage (S3), FCM push, Sentry crash-free sessions, Goog
 
 ## 8. Verification Summary
 
-All security tests pass (`npm test`: 14 files / 33 tests), including: cross-domain token rejection, MFA enforcement, lockout, session revocation, RBAC matrix for all 5 roles, escalation attempts, support-inspection reason gating, PII masking, audit immutability, cross-farm isolation and financial blackouts. Details: `TEST_AND_VERIFICATION_REPORT.md` and `docs/implementation/admin-console/ADMIN_SECURITY_TEST_REPORT.md`.
+All security tests pass (`npm test`: 16 files / 43 tests), including: cross-domain token rejection, MFA enforcement, lockout, session revocation, RBAC matrix for all 5 roles, escalation attempts, support-inspection reason gating, PII masking, audit immutability, cross-farm isolation, financial blackouts, request-ID sanitization, and controlled CORS/parser errors. Details: `TEST_AND_VERIFICATION_REPORT.md` and `docs/implementation/admin-console/ADMIN_SECURITY_TEST_REPORT.md`.
+
+> **Open security debt (AB-01):** the tracked `backend/.env`, support self-grant/inspection authorization, MFA token/session defects, and dashboard RBAC leakage remain open for AB-03. See `REMAINING_ARCHITECTURE_DEBT.md`.

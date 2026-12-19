@@ -9,8 +9,9 @@
 |---|---|---|
 | `0001_pukurbondhu_ecosystem` | Creates the full mobile + admin schema (all tables, enums, FKs, indexes) | Baseline schema generated in Phase 12A/12B |
 | `0002_security_check_constraints_and_immutable_audit` | Adds financial/configuration CHECK constraints and append-only triggers for `admin_audit_logs` and `audit_events` | Verified by `tests/01` |
+| `0003_ab03_admin_auth_hardening` | Adds `admin_sessions.mfaVerifiedAt`, `stepUpVerifiedAt`, `mfaFailedAttempts` (with non-negative CHECK) and sets `requiresMfa = true` for all admin roles | AB-03 authentication hardening; verified by `tests/01` and AB-03 auth suites |
 
-Phase 12B added **no new migration**: the admin models already existed in `0001` with all required relations, and `0002` added the integrity guarantees. The refactor preserved the database unchanged. `npm run prisma:validate` passes.
+Phase 12B added **no new migration**: the admin models already existed in `0001` with all required relations, and `0002` added the integrity guarantees. AB-03 added `0003_ab03_admin_auth_hardening` for session MFA/step-up state and universal role MFA policy. `npm run prisma:validate` passes.
 
 Run commands:
 
@@ -29,7 +30,7 @@ No duplicate `User`, `Farm` or `Subscription` tables were created; admin models 
 | `AdminRolePermission` | Join table mapping roles to permissions (seeded/refreshed by `seedRbacAndCatalog`) | `AdminRole`, `AdminPermission` |
 | `AdminAccount` | Internal administrator identity: email, display name, scrypt `passwordHash`, role, lockout fields, status | `role`, `mfa`, `sessions`, `auditLogs`, `assignedTickets`, `supportMessages`, `supportGrants` / `grantedSupportGrants`, `updatedSpecies`, `updatedSubscriptions`, `announcements`, `campaigns`, `updatedFlags`, `updatedConfigs`, `reviewedDeletions`, `initiatedBackups` |
 | `AdminMFA` | Per-admin TOTP state: AES-256-GCM encrypted `secretEncrypted`, `isEnabled`, `verifiedAt`, hashed `recoveryCodeHashes[]` | 1–1 `AdminAccount` |
-| `AdminSession` | Server-side session: SHA-256 `tokenHash`, `mfaVerified`, `ipHash`, user agent, expiry, revocation metadata | `admin` → `AdminAccount` |
+| `AdminSession` | Server-side session: SHA-256 `tokenHash`, `mfaVerified`, `mfaVerifiedAt`, `stepUpVerifiedAt`, `mfaFailedAttempts`, `ipHash`, user agent, expiry, revocation metadata | `admin` → `AdminAccount` |
 | `AdminAuditLog` | Append-only administrative audit ledger (`action`, `targetType`, `targetId`, `reason`, `requestId`, `ipHash`, `beforeJson`, `afterJson`, `result`) | optional `admin` → `AdminAccount` |
 | `SupportTicket` | Farmer helpdesk ticket with channel, priority, status, SLA due, CSAT, first response/resolution timestamps | optional `user` → `User`, `farm` → `Farm`, `assignedAdmin` → `AdminAccount`; `messages[]`, `accessGrants[]` |
 | `SupportTicketMessage` | Threaded ticket messages / internal notes | `ticket` → `SupportTicket`; optional admin/user senders |

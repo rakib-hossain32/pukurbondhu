@@ -1,9 +1,9 @@
 import type { NextFunction, Request, Response } from "express";
-import { AuditResult } from "../../../generated/prisma/client.js";
-import { getPrisma } from "../../database/prisma-client.js";
-import { writeAdminAuditLog } from "../../modules/admin/audit-logs/audit-writer.js";
-import { ForbiddenError, UnauthorizedError } from "../errors/app-error.js";
-import { getOptionalUuidParam } from "../validation/params.js";
+import { AuditResult } from "../../../../../generated/prisma/client.js";
+import { ForbiddenError, UnauthorizedError } from "../../../../common/errors/app-error.js";
+import { getOptionalUuidParam } from "../../../../common/validation/params.js";
+import { writeAdminAuditLog } from "../../../../common/audit/admin-audit-writer.js";
+import { adminSupportRepository } from "../repositories/support.repository.js";
 
 /**
  * Enforces privacy-preserving reason-based & time-limited inspection when admins view farm operational summaries.
@@ -44,15 +44,10 @@ export async function requireSupportFarmAccessGrant(
     }
 
     if (req.adminUser.roleCode === "SUPPORT_AGENT") {
-      const prisma = getPrisma();
-      const activeGrant = await prisma.supportAccessGrant.findFirst({
-        where: {
-          adminId: req.adminUser.id,
-          farmId,
-          revokedAt: null,
-          expiresAt: { gt: new Date() },
-        },
-      });
+      const activeGrant = await adminSupportRepository.findActiveAccessGrant(
+        req.adminUser.id,
+        farmId
+      );
 
       if (!activeGrant) {
         await writeAdminAuditLog({

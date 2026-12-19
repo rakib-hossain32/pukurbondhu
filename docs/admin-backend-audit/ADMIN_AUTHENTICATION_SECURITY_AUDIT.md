@@ -1,5 +1,7 @@
 # PukurBondhu - Admin Authentication and Security Audit
 
+> **AB-03 remediation update (2026-12-19):** The authentication findings in this AB-01 snapshot were remediated in AB-03. See `docs/implementation/admin-console/AB-03_ADMIN_AUTHENTICATION_SECURITY_REPORT.md` for the implementation, negative security test matrix, and verified results. Forgot/reset password remains gated on missing email delivery infrastructure, in-memory rate limiting remains a deployment constraint, and overall Admin Console release remains blocked by out-of-scope RBAC/privacy findings.
+
 **Phase:** AB-01 (Principal Backend Architecture and Admin API Audit)
 **Audit date:** 2026-12-18
 **Scope:** Admin authentication, MFA, sessions, secrets, transport controls, rate limiting, and input/error handling

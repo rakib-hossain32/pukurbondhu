@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireMobileAuth } from "../../common/guards/mobile-auth.guard.js";
+import { requireMobileAuth } from "../auth/guards/mobile-auth.guard.js";
 import { validateBody, validateQuery } from "../../common/validation/validate.js";
 import { syncController } from "./controllers/sync.controller.js";
 import { SyncPullQuerySchema, SyncPushSchema, } from "./validations/sync.validation.js";

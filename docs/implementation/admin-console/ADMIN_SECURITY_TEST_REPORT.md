@@ -1,5 +1,7 @@
 # PukurBondhu Admin Console — Security Test Report
 
+> **AB-03 update (2026-12-19):** Current regression evidence is **18 backend test files / 54 tests passing**, with dedicated AB-03 auth suites `tests/08-ab03-admin-auth-security.test.ts` and `tests/09-ab03-admin-auth-negative.test.ts` (11 tests total). The matrix below is retained as the Phase 12B historical baseline; see `AB-03_ADMIN_AUTHENTICATION_SECURITY_REPORT.md` for the current authentication test matrix and residual release blockers.
+
 **Run date:** 2026-12-18 · **Command:** `npm test` in `backend/` (Vitest 4.1.12 + PGlite PostgreSQL 16 + Supertest)
 
 ## 1. Overall Result

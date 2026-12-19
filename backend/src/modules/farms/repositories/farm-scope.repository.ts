@@ -1,5 +1,5 @@
-import { FarmRole } from "../../../generated/prisma/client.js";
-import { getPrisma } from "../../database/prisma-client.js";
+import { FarmRole } from "../../../../generated/prisma/client.js";
+import { getPrisma } from "../../../database/prisma-client.js";
 
 export interface FarmAccessRecord {
   id: string;

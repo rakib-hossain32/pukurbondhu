@@ -20,8 +20,18 @@ export type AdminSessionModel = runtime.Types.Result.DefaultSelection<Prisma.$Ad
 
 export type AggregateAdminSession = {
   _count: AdminSessionCountAggregateOutputType | null
+  _avg: AdminSessionAvgAggregateOutputType | null
+  _sum: AdminSessionSumAggregateOutputType | null
   _min: AdminSessionMinAggregateOutputType | null
   _max: AdminSessionMaxAggregateOutputType | null
+}
+
+export type AdminSessionAvgAggregateOutputType = {
+  mfaFailedAttempts: number | null
+}
+
+export type AdminSessionSumAggregateOutputType = {
+  mfaFailedAttempts: number | null
 }
 
 export type AdminSessionMinAggregateOutputType = {
@@ -29,6 +39,9 @@ export type AdminSessionMinAggregateOutputType = {
   adminId: string | null
   tokenHash: string | null
   mfaVerified: boolean | null
+  mfaVerifiedAt: Date | null
+  stepUpVerifiedAt: Date | null
+  mfaFailedAttempts: number | null
   ipHash: string | null
   userAgent: string | null
   expiresAt: Date | null
@@ -42,6 +55,9 @@ export type AdminSessionMaxAggregateOutputType = {
   adminId: string | null
   tokenHash: string | null
   mfaVerified: boolean | null
+  mfaVerifiedAt: Date | null
+  stepUpVerifiedAt: Date | null
+  mfaFailedAttempts: number | null
   ipHash: string | null
   userAgent: string | null
   expiresAt: Date | null
@@ -55,6 +71,9 @@ export type AdminSessionCountAggregateOutputType = {
   adminId: number
   tokenHash: number
   mfaVerified: number
+  mfaVerifiedAt: number
+  stepUpVerifiedAt: number
+  mfaFailedAttempts: number
   ipHash: number
   userAgent: number
   expiresAt: number
@@ -65,11 +84,22 @@ export type AdminSessionCountAggregateOutputType = {
 }
 
 
+export type AdminSessionAvgAggregateInputType = {
+  mfaFailedAttempts?: true
+}
+
+export type AdminSessionSumAggregateInputType = {
+  mfaFailedAttempts?: true
+}
+
 export type AdminSessionMinAggregateInputType = {
   id?: true
   adminId?: true
   tokenHash?: true
   mfaVerified?: true
+  mfaVerifiedAt?: true
+  stepUpVerifiedAt?: true
+  mfaFailedAttempts?: true
   ipHash?: true
   userAgent?: true
   expiresAt?: true
@@ -83,6 +113,9 @@ export type AdminSessionMaxAggregateInputType = {
   adminId?: true
   tokenHash?: true
   mfaVerified?: true
+  mfaVerifiedAt?: true
+  stepUpVerifiedAt?: true
+  mfaFailedAttempts?: true
   ipHash?: true
   userAgent?: true
   expiresAt?: true
@@ -96,6 +129,9 @@ export type AdminSessionCountAggregateInputType = {
   adminId?: true
   tokenHash?: true
   mfaVerified?: true
+  mfaVerifiedAt?: true
+  stepUpVerifiedAt?: true
+  mfaFailedAttempts?: true
   ipHash?: true
   userAgent?: true
   expiresAt?: true
@@ -143,6 +179,18 @@ export type AdminSessionAggregateArgs<ExtArgs extends runtime.Types.Extensions.I
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: AdminSessionAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: AdminSessionSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: AdminSessionMinAggregateInputType
@@ -173,6 +221,8 @@ export type AdminSessionGroupByArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   _count?: AdminSessionCountAggregateInputType | true
+  _avg?: AdminSessionAvgAggregateInputType
+  _sum?: AdminSessionSumAggregateInputType
   _min?: AdminSessionMinAggregateInputType
   _max?: AdminSessionMaxAggregateInputType
 }
@@ -182,6 +232,9 @@ export type AdminSessionGroupByOutputType = {
   adminId: string
   tokenHash: string
   mfaVerified: boolean
+  mfaVerifiedAt: Date | null
+  stepUpVerifiedAt: Date | null
+  mfaFailedAttempts: number
   ipHash: string
   userAgent: string
   expiresAt: Date
@@ -189,6 +242,8 @@ export type AdminSessionGroupByOutputType = {
   revocationReason: string | null
   createdAt: Date
   _count: AdminSessionCountAggregateOutputType | null
+  _avg: AdminSessionAvgAggregateOutputType | null
+  _sum: AdminSessionSumAggregateOutputType | null
   _min: AdminSessionMinAggregateOutputType | null
   _max: AdminSessionMaxAggregateOutputType | null
 }
@@ -216,6 +271,9 @@ export type AdminSessionWhereInput = {
   adminId?: Prisma.UuidFilter<"AdminSession"> | string
   tokenHash?: Prisma.StringFilter<"AdminSession"> | string
   mfaVerified?: Prisma.BoolFilter<"AdminSession"> | boolean
+  mfaVerifiedAt?: Prisma.DateTimeNullableFilter<"AdminSession"> | Date | string | null
+  stepUpVerifiedAt?: Prisma.DateTimeNullableFilter<"AdminSession"> | Date | string | null
+  mfaFailedAttempts?: Prisma.IntFilter<"AdminSession"> | number
   ipHash?: Prisma.StringFilter<"AdminSession"> | string
   userAgent?: Prisma.StringFilter<"AdminSession"> | string
   expiresAt?: Prisma.DateTimeFilter<"AdminSession"> | Date | string
@@ -230,6 +288,9 @@ export type AdminSessionOrderByWithRelationInput = {
   adminId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   mfaVerified?: Prisma.SortOrder
+  mfaVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  stepUpVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  mfaFailedAttempts?: Prisma.SortOrder
   ipHash?: Prisma.SortOrder
   userAgent?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
@@ -247,6 +308,9 @@ export type AdminSessionWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.AdminSessionWhereInput | Prisma.AdminSessionWhereInput[]
   adminId?: Prisma.UuidFilter<"AdminSession"> | string
   mfaVerified?: Prisma.BoolFilter<"AdminSession"> | boolean
+  mfaVerifiedAt?: Prisma.DateTimeNullableFilter<"AdminSession"> | Date | string | null
+  stepUpVerifiedAt?: Prisma.DateTimeNullableFilter<"AdminSession"> | Date | string | null
+  mfaFailedAttempts?: Prisma.IntFilter<"AdminSession"> | number
   ipHash?: Prisma.StringFilter<"AdminSession"> | string
   userAgent?: Prisma.StringFilter<"AdminSession"> | string
   expiresAt?: Prisma.DateTimeFilter<"AdminSession"> | Date | string
@@ -261,6 +325,9 @@ export type AdminSessionOrderByWithAggregationInput = {
   adminId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   mfaVerified?: Prisma.SortOrder
+  mfaVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  stepUpVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  mfaFailedAttempts?: Prisma.SortOrder
   ipHash?: Prisma.SortOrder
   userAgent?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
@@ -268,8 +335,10 @@ export type AdminSessionOrderByWithAggregationInput = {
   revocationReason?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.AdminSessionCountOrderByAggregateInput
+  _avg?: Prisma.AdminSessionAvgOrderByAggregateInput
   _max?: Prisma.AdminSessionMaxOrderByAggregateInput
   _min?: Prisma.AdminSessionMinOrderByAggregateInput
+  _sum?: Prisma.AdminSessionSumOrderByAggregateInput
 }
 
 export type AdminSessionScalarWhereWithAggregatesInput = {
@@ -280,6 +349,9 @@ export type AdminSessionScalarWhereWithAggregatesInput = {
   adminId?: Prisma.UuidWithAggregatesFilter<"AdminSession"> | string
   tokenHash?: Prisma.StringWithAggregatesFilter<"AdminSession"> | string
   mfaVerified?: Prisma.BoolWithAggregatesFilter<"AdminSession"> | boolean
+  mfaVerifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"AdminSession"> | Date | string | null
+  stepUpVerifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"AdminSession"> | Date | string | null
+  mfaFailedAttempts?: Prisma.IntWithAggregatesFilter<"AdminSession"> | number
   ipHash?: Prisma.StringWithAggregatesFilter<"AdminSession"> | string
   userAgent?: Prisma.StringWithAggregatesFilter<"AdminSession"> | string
   expiresAt?: Prisma.DateTimeWithAggregatesFilter<"AdminSession"> | Date | string
@@ -292,6 +364,9 @@ export type AdminSessionCreateInput = {
   id?: string
   tokenHash: string
   mfaVerified?: boolean
+  mfaVerifiedAt?: Date | string | null
+  stepUpVerifiedAt?: Date | string | null
+  mfaFailedAttempts?: number
   ipHash: string
   userAgent?: string
   expiresAt: Date | string
@@ -306,6 +381,9 @@ export type AdminSessionUncheckedCreateInput = {
   adminId: string
   tokenHash: string
   mfaVerified?: boolean
+  mfaVerifiedAt?: Date | string | null
+  stepUpVerifiedAt?: Date | string | null
+  mfaFailedAttempts?: number
   ipHash: string
   userAgent?: string
   expiresAt: Date | string
@@ -318,6 +396,9 @@ export type AdminSessionUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   mfaVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  stepUpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mfaFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   ipHash?: Prisma.StringFieldUpdateOperationsInput | string
   userAgent?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -332,6 +413,9 @@ export type AdminSessionUncheckedUpdateInput = {
   adminId?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   mfaVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  stepUpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mfaFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   ipHash?: Prisma.StringFieldUpdateOperationsInput | string
   userAgent?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -345,6 +429,9 @@ export type AdminSessionCreateManyInput = {
   adminId: string
   tokenHash: string
   mfaVerified?: boolean
+  mfaVerifiedAt?: Date | string | null
+  stepUpVerifiedAt?: Date | string | null
+  mfaFailedAttempts?: number
   ipHash: string
   userAgent?: string
   expiresAt: Date | string
@@ -357,6 +444,9 @@ export type AdminSessionUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   mfaVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  stepUpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mfaFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   ipHash?: Prisma.StringFieldUpdateOperationsInput | string
   userAgent?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -370,6 +460,9 @@ export type AdminSessionUncheckedUpdateManyInput = {
   adminId?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   mfaVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  stepUpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mfaFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   ipHash?: Prisma.StringFieldUpdateOperationsInput | string
   userAgent?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -393,6 +486,9 @@ export type AdminSessionCountOrderByAggregateInput = {
   adminId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   mfaVerified?: Prisma.SortOrder
+  mfaVerifiedAt?: Prisma.SortOrder
+  stepUpVerifiedAt?: Prisma.SortOrder
+  mfaFailedAttempts?: Prisma.SortOrder
   ipHash?: Prisma.SortOrder
   userAgent?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
@@ -401,11 +497,18 @@ export type AdminSessionCountOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
 }
 
+export type AdminSessionAvgOrderByAggregateInput = {
+  mfaFailedAttempts?: Prisma.SortOrder
+}
+
 export type AdminSessionMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   adminId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   mfaVerified?: Prisma.SortOrder
+  mfaVerifiedAt?: Prisma.SortOrder
+  stepUpVerifiedAt?: Prisma.SortOrder
+  mfaFailedAttempts?: Prisma.SortOrder
   ipHash?: Prisma.SortOrder
   userAgent?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
@@ -419,12 +522,19 @@ export type AdminSessionMinOrderByAggregateInput = {
   adminId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
   mfaVerified?: Prisma.SortOrder
+  mfaVerifiedAt?: Prisma.SortOrder
+  stepUpVerifiedAt?: Prisma.SortOrder
+  mfaFailedAttempts?: Prisma.SortOrder
   ipHash?: Prisma.SortOrder
   userAgent?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   revokedAt?: Prisma.SortOrder
   revocationReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+}
+
+export type AdminSessionSumOrderByAggregateInput = {
+  mfaFailedAttempts?: Prisma.SortOrder
 }
 
 export type AdminSessionCreateNestedManyWithoutAdminInput = {
@@ -473,6 +583,9 @@ export type AdminSessionCreateWithoutAdminInput = {
   id?: string
   tokenHash: string
   mfaVerified?: boolean
+  mfaVerifiedAt?: Date | string | null
+  stepUpVerifiedAt?: Date | string | null
+  mfaFailedAttempts?: number
   ipHash: string
   userAgent?: string
   expiresAt: Date | string
@@ -485,6 +598,9 @@ export type AdminSessionUncheckedCreateWithoutAdminInput = {
   id?: string
   tokenHash: string
   mfaVerified?: boolean
+  mfaVerifiedAt?: Date | string | null
+  stepUpVerifiedAt?: Date | string | null
+  mfaFailedAttempts?: number
   ipHash: string
   userAgent?: string
   expiresAt: Date | string
@@ -527,6 +643,9 @@ export type AdminSessionScalarWhereInput = {
   adminId?: Prisma.UuidFilter<"AdminSession"> | string
   tokenHash?: Prisma.StringFilter<"AdminSession"> | string
   mfaVerified?: Prisma.BoolFilter<"AdminSession"> | boolean
+  mfaVerifiedAt?: Prisma.DateTimeNullableFilter<"AdminSession"> | Date | string | null
+  stepUpVerifiedAt?: Prisma.DateTimeNullableFilter<"AdminSession"> | Date | string | null
+  mfaFailedAttempts?: Prisma.IntFilter<"AdminSession"> | number
   ipHash?: Prisma.StringFilter<"AdminSession"> | string
   userAgent?: Prisma.StringFilter<"AdminSession"> | string
   expiresAt?: Prisma.DateTimeFilter<"AdminSession"> | Date | string
@@ -539,6 +658,9 @@ export type AdminSessionCreateManyAdminInput = {
   id?: string
   tokenHash: string
   mfaVerified?: boolean
+  mfaVerifiedAt?: Date | string | null
+  stepUpVerifiedAt?: Date | string | null
+  mfaFailedAttempts?: number
   ipHash: string
   userAgent?: string
   expiresAt: Date | string
@@ -551,6 +673,9 @@ export type AdminSessionUpdateWithoutAdminInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   mfaVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  stepUpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mfaFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   ipHash?: Prisma.StringFieldUpdateOperationsInput | string
   userAgent?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -563,6 +688,9 @@ export type AdminSessionUncheckedUpdateWithoutAdminInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   mfaVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  stepUpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mfaFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   ipHash?: Prisma.StringFieldUpdateOperationsInput | string
   userAgent?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -575,6 +703,9 @@ export type AdminSessionUncheckedUpdateManyWithoutAdminInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
   mfaVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  stepUpVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  mfaFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   ipHash?: Prisma.StringFieldUpdateOperationsInput | string
   userAgent?: Prisma.StringFieldUpdateOperationsInput | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -590,6 +721,9 @@ export type AdminSessionSelect<ExtArgs extends runtime.Types.Extensions.Internal
   adminId?: boolean
   tokenHash?: boolean
   mfaVerified?: boolean
+  mfaVerifiedAt?: boolean
+  stepUpVerifiedAt?: boolean
+  mfaFailedAttempts?: boolean
   ipHash?: boolean
   userAgent?: boolean
   expiresAt?: boolean
@@ -604,6 +738,9 @@ export type AdminSessionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   adminId?: boolean
   tokenHash?: boolean
   mfaVerified?: boolean
+  mfaVerifiedAt?: boolean
+  stepUpVerifiedAt?: boolean
+  mfaFailedAttempts?: boolean
   ipHash?: boolean
   userAgent?: boolean
   expiresAt?: boolean
@@ -618,6 +755,9 @@ export type AdminSessionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   adminId?: boolean
   tokenHash?: boolean
   mfaVerified?: boolean
+  mfaVerifiedAt?: boolean
+  stepUpVerifiedAt?: boolean
+  mfaFailedAttempts?: boolean
   ipHash?: boolean
   userAgent?: boolean
   expiresAt?: boolean
@@ -632,6 +772,9 @@ export type AdminSessionSelectScalar = {
   adminId?: boolean
   tokenHash?: boolean
   mfaVerified?: boolean
+  mfaVerifiedAt?: boolean
+  stepUpVerifiedAt?: boolean
+  mfaFailedAttempts?: boolean
   ipHash?: boolean
   userAgent?: boolean
   expiresAt?: boolean
@@ -640,7 +783,7 @@ export type AdminSessionSelectScalar = {
   createdAt?: boolean
 }
 
-export type AdminSessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "adminId" | "tokenHash" | "mfaVerified" | "ipHash" | "userAgent" | "expiresAt" | "revokedAt" | "revocationReason" | "createdAt", ExtArgs["result"]["adminSession"]>
+export type AdminSessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "adminId" | "tokenHash" | "mfaVerified" | "mfaVerifiedAt" | "stepUpVerifiedAt" | "mfaFailedAttempts" | "ipHash" | "userAgent" | "expiresAt" | "revokedAt" | "revocationReason" | "createdAt", ExtArgs["result"]["adminSession"]>
 export type AdminSessionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   admin?: boolean | Prisma.AdminAccountDefaultArgs<ExtArgs>
 }
@@ -661,6 +804,9 @@ export type $AdminSessionPayload<ExtArgs extends runtime.Types.Extensions.Intern
     adminId: string
     tokenHash: string
     mfaVerified: boolean
+    mfaVerifiedAt: Date | null
+    stepUpVerifiedAt: Date | null
+    mfaFailedAttempts: number
     ipHash: string
     userAgent: string
     expiresAt: Date
@@ -1095,6 +1241,9 @@ export interface AdminSessionFieldRefs {
   readonly adminId: Prisma.FieldRef<"AdminSession", 'String'>
   readonly tokenHash: Prisma.FieldRef<"AdminSession", 'String'>
   readonly mfaVerified: Prisma.FieldRef<"AdminSession", 'Boolean'>
+  readonly mfaVerifiedAt: Prisma.FieldRef<"AdminSession", 'DateTime'>
+  readonly stepUpVerifiedAt: Prisma.FieldRef<"AdminSession", 'DateTime'>
+  readonly mfaFailedAttempts: Prisma.FieldRef<"AdminSession", 'Int'>
   readonly ipHash: Prisma.FieldRef<"AdminSession", 'String'>
   readonly userAgent: Prisma.FieldRef<"AdminSession", 'String'>
   readonly expiresAt: Prisma.FieldRef<"AdminSession", 'DateTime'>

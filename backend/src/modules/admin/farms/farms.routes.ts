@@ -1,7 +1,8 @@
 import { Router } from "express";
-import { requireAdminAuth } from "../../../common/guards/admin-auth.guard.js";
-import { requireAdminPermission } from "../../../common/guards/admin-permission.guard.js";
-import { requireSupportFarmAccessGrant } from "../../../common/guards/admin-support-access.guard.js";
+import { requireAdminAuth } from "../auth/guards/admin-auth.guard.js";
+import { requireAdminPermission } from "../auth/guards/admin-permission.guard.js";
+import { requireRecentAdminStepUp } from "../auth/guards/admin-step-up.guard.js";
+import { requireSupportFarmAccessGrant } from "../support/guards/admin-support-access.guard.js";
 import { validateBody, validateQuery } from "../../../common/validation/validate.js";
 import { adminFarmsController } from "./controllers/farms.controller.js";
 import {
@@ -24,6 +25,7 @@ export function createAdminFarmsRouter(): Router {
     "/:farmId/support-access-grants",
     requireAdminAuth,
     requireAdminPermission("admin.support.manage"),
+    requireRecentAdminStepUp(),
     validateBody(CreateSupportGrantSchema),
     adminFarmsController.grantSupportAccess
   );

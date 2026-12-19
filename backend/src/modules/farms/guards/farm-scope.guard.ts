@@ -1,12 +1,12 @@
 import type { NextFunction, Request, Response } from "express";
-import { FarmRole } from "../../../generated/prisma/client.js";
+import { FarmRole } from "../../../../generated/prisma/client.js";
 import {
   ForbiddenError,
   NotFoundError,
   UnauthorizedError,
-} from "../errors/app-error.js";
-import { getOptionalUuidParam } from "../validation/params.js";
-import { farmScopeRepository } from "./farm-scope.repository.js";
+} from "../../../common/errors/app-error.js";
+import { getOptionalUuidParam } from "../../../common/validation/params.js";
+import { farmScopeRepository } from "../repositories/farm-scope.repository.js";
 
 export type FarmDomainAction =
   | "farm_read"

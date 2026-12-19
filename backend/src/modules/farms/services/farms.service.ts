@@ -1,6 +1,6 @@
 import type { Prisma } from "../../../../generated/prisma/client.js";
 import { ConflictError, NotFoundError } from "../../../common/errors/app-error.js";
-import { runWithIdempotency } from "../../../common/middleware/idempotency.js";
+import { runWithIdempotency } from "../../../database/transactions/idempotency.js";
 import type { FarmAuthContext, AuthenticatedMobileUser } from "../../../types/express.js";
 import type { FarmDetailResponseDto, FarmDto } from "../dto/farms.dto.js";
 import { toFarmDto } from "../mappers/farms.mapper.js";

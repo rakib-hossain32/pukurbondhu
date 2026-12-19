@@ -12,10 +12,11 @@ describe("PostgreSQL Migrations, Check Constraints & Immutable Audit Triggers", 
     await h.cleanup();
   });
 
-  it("applies both canonical SQL migrations cleanly onto PostgreSQL", () => {
+  it("applies all canonical SQL migrations cleanly onto PostgreSQL", () => {
     expect(h.appliedMigrations).toEqual([
       "0001_pukurbondhu_ecosystem",
       "0002_security_check_constraints_and_immutable_audit",
+      "0003_ab03_admin_auth_hardening",
     ]);
   });
 

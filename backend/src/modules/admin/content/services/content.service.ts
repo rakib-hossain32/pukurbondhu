@@ -1,6 +1,6 @@
 import { env } from "../../../../config/env.js";
 import type { AuthenticatedAdminUser } from "../../../../types/express.js";
-import { writeAdminAuditLog } from "../../audit-logs/audit-writer.js";
+import { writeAdminAuditLog } from "../../../../common/audit/admin-audit-writer.js";
 import type {
   AdminAnnouncementDto,
   AdminNotificationCampaignDto,

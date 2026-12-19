@@ -1,6 +1,6 @@
 import { Prisma } from "../../../generated/prisma/client.js";
-import { ConflictError } from "../errors/app-error.js";
-import { sha256Hex } from "../security/crypto.js";
+import { ConflictError } from "../../common/errors/app-error.js";
+import { sha256Hex } from "../../common/security/crypto.js";
 
 export async function runWithIdempotency<T>(
   tx: Prisma.TransactionClient,

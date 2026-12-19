@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { requireFarmAction } from "../../common/guards/farm-scope.guard.js";
-import { requireMobileAuth } from "../../common/guards/mobile-auth.guard.js";
+import { requireFarmAction } from "../farms/guards/farm-scope.guard.js";
+import { requireMobileAuth } from "../auth/guards/mobile-auth.guard.js";
 import { validateBody, validateQuery } from "../../common/validation/validate.js";
 import { pondsController } from "./controllers/ponds.controller.js";
 import {

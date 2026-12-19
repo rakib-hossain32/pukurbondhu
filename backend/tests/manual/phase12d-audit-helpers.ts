@@ -151,6 +151,61 @@ export function currentTotp(secretBase32: string): string {
   return totp.generate();
 }
 
+export async function completeMfaLogin(
+  app: Express,
+  params: { email: string; password: string; totpSecret?: string | null }
+): Promise<{ token: string; secret: string | null; sessionId: string }> {
+  const login = await api(app, "POST", "/api/v1/admin/auth/login", {
+    body: params,
+  });
+  const loginBody = objectOf(login.body);
+  if (login.status !== 200) {
+    throw new Error(`Admin login failed with HTTP ${login.status}`);
+  }
+
+  if (loginBody.requiresMfa !== true) {
+    return {
+      token: stringOf(loginBody.accessToken) ?? "",
+      secret: null,
+      sessionId: stringOf(loginBody.sessionId) ?? "",
+    };
+  }
+
+  const challengeToken = stringOf(loginBody.challengeToken) ?? "";
+  let secret = params.totpSecret ?? null;
+  if (loginBody.mfaEnrolled === true) {
+    if (!secret) {
+      throw new Error("MFA is already enrolled; totpSecret is required to verify login");
+    }
+  } else {
+    const enroll = await api(app, "POST", "/api/v1/admin/auth/mfa/enroll", {
+      token: challengeToken,
+    });
+    secret = stringOf(objectOf(enroll.body).secretBase32);
+    if (enroll.status !== 200 || !secret) {
+      throw new Error(`MFA enrollment failed with HTTP ${enroll.status}`);
+    }
+  }
+  if (!secret) {
+    throw new Error("MFA secret unavailable for verification");
+  }
+
+  const verify = await api(app, "POST", "/api/v1/admin/auth/mfa/verify", {
+    token: challengeToken,
+    body: { code: currentTotp(secret) },
+  });
+  const verifyBody = objectOf(verify.body);
+  if (verify.status !== 200) {
+    throw new Error(`MFA verification failed with HTTP ${verify.status}`);
+  }
+
+  return {
+    token: stringOf(verifyBody.accessToken) ?? "",
+    secret,
+    sessionId: stringOf(verifyBody.sessionId) ?? "",
+  };
+}
+
 export function hasForbiddenField(
   value: unknown,
   forbiddenKeys: readonly string[]

@@ -1,5 +1,8 @@
 import { env } from "../../../../config/env.js";
-import { toAdminAuditLogDto } from "../../audit-logs/mappers/audit-logs.mapper.js";
+import {
+  auditLogsService,
+  type AuditLogsService,
+} from "../../audit-logs/services/audit-logs.service.js";
 import type {
   AdminDashboardOverviewDto,
   AdminFarmAnalyticsDto,
@@ -23,7 +26,8 @@ import {
 
 export class AdminDashboardService {
   constructor(
-    private readonly repo: AdminDashboardRepository = adminDashboardRepository
+    private readonly repo: AdminDashboardRepository = adminDashboardRepository,
+    private readonly auditLogs: AuditLogsService = auditLogsService
   ) {}
 
   async getOverview(
@@ -264,8 +268,7 @@ export class AdminDashboardService {
     query: Record<string, unknown>
   ): Promise<AdminRecentActivitiesDto> {
     const limit = resolveRecentActivitiesLimit(query);
-    const records = await this.repo.findRecentAuditLogs(limit);
-    const activities = records.map(toAdminAuditLogDto);
+    const activities = await this.auditLogs.getRecentAuditLogs(limit);
 
     return {
       activities,

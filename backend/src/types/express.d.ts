@@ -24,6 +24,8 @@ export type AuthenticatedAdminUser = {
   roleCode: AdminRoleCode;
   requiresMfa: boolean;
   mfaVerified: boolean;
+  mfaVerifiedAt: Date | null;
+  stepUpVerifiedAt: Date | null;
   sessionId: string;
   permissions: Set<string>;
 };

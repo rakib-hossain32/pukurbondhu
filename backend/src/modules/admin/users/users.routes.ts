@@ -1,6 +1,7 @@
 import { Router } from "express";
-import { requireAdminAuth } from "../../../common/guards/admin-auth.guard.js";
-import { requireAdminPermission } from "../../../common/guards/admin-permission.guard.js";
+import { requireAdminAuth } from "../auth/guards/admin-auth.guard.js";
+import { requireAdminPermission } from "../auth/guards/admin-permission.guard.js";
+import { requireRecentAdminStepUp } from "../auth/guards/admin-step-up.guard.js";
 import { validateBody, validateQuery } from "../../../common/validation/validate.js";
 import { adminUsersController } from "./controllers/users.controller.js";
 import {
@@ -31,6 +32,7 @@ export function createAdminUsersRouter(): Router {
     "/deletion-requests/:requestId/decision",
     requireAdminAuth,
     requireAdminPermission("admin.users.manage"),
+    requireRecentAdminStepUp(),
     validateBody(DeletionDecisionSchema),
     adminUsersController.decideDeletionRequest
   );
@@ -39,6 +41,7 @@ export function createAdminUsersRouter(): Router {
     "/:userId/status",
     requireAdminAuth,
     requireAdminPermission("admin.users.manage"),
+    requireRecentAdminStepUp(),
     validateBody(UpdateUserStatusSchema),
     adminUsersController.updateStatus
   );

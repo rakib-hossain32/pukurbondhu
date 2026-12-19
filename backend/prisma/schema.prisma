@@ -1103,6 +1103,9 @@ model AdminSession {
   adminId          String    @db.Uuid
   tokenHash        String    @unique
   mfaVerified      Boolean   @default(false)
+  mfaVerifiedAt    DateTime?
+  stepUpVerifiedAt DateTime?
+  mfaFailedAttempts Int      @default(0)
   ipHash           String
   userAgent        String    @default("")
   expiresAt        DateTime

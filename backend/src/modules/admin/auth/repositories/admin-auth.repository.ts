@@ -56,18 +56,37 @@ export class AdminAuthRepository {
     return getPrisma().adminSession.create({ data });
   }
 
-  finalizePasswordLogin(sessionId: string, adminId: string, tokenHash: string) {
-    const prisma = getPrisma();
-    return Promise.all([
-      prisma.adminSession.update({
+  async bindChallengeSessionToken(
+    sessionId: string,
+    tokenHash: string
+  ): Promise<boolean> {
+    const result = await getPrisma().adminSession.updateMany({
+      where: {
+        id: sessionId,
+        mfaVerified: false,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      data: { tokenHash },
+    });
+    return result.count === 1;
+  }
+
+  async finalizePasswordLogin(
+    sessionId: string,
+    adminId: string,
+    tokenHash: string
+  ): Promise<void> {
+    await this.withTransaction(async (tx) => {
+      await tx.adminSession.update({
         where: { id: sessionId },
         data: { tokenHash },
-      }),
-      prisma.adminAccount.update({
+      });
+      await tx.adminAccount.update({
         where: { id: adminId },
         data: { lastLoginAt: new Date() },
-      }),
-    ]);
+      });
+    });
   }
 
   upsertMfaEnrollment(
@@ -81,6 +100,7 @@ export class AdminAuthRepository {
         secretEncrypted,
         isEnabled: false,
         recoveryCodeHashes,
+        verifiedAt: null,
       },
       create: {
         adminId,
@@ -111,29 +131,122 @@ export class AdminAuthRepository {
 
   enableMfaTx(
     tx: Prisma.TransactionClient,
-    params: { mfaId: string; verifiedAt: Date; recoveryCodeHashes: string[] }
+    params: {
+      mfaId: string;
+      verifiedAt: Date;
+      recoveryCodeHashes?: string[];
+    }
   ) {
     return tx.adminMFA.update({
       where: { id: params.mfaId },
       data: {
         isEnabled: true,
         verifiedAt: params.verifiedAt,
-        recoveryCodeHashes: params.recoveryCodeHashes,
+        ...(params.recoveryCodeHashes !== undefined
+          ? { recoveryCodeHashes: params.recoveryCodeHashes }
+          : {}),
       },
     });
   }
 
   activateMfaSessionTx(
     tx: Prisma.TransactionClient,
-    params: { sessionId: string; tokenHash: string; expiresAt: Date }
+    params: {
+      sessionId: string;
+      expectedTokenHash: string;
+      tokenHash: string;
+      expiresAt: Date;
+    }
   ) {
-    return tx.adminSession.update({
-      where: { id: params.sessionId },
+    return tx.adminSession.updateMany({
+      where: {
+        id: params.sessionId,
+        tokenHash: params.expectedTokenHash,
+        mfaVerified: false,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+      },
       data: {
         mfaVerified: true,
+        mfaVerifiedAt: new Date(),
+        stepUpVerifiedAt: new Date(),
+        mfaFailedAttempts: 0,
         tokenHash: params.tokenHash,
         expiresAt: params.expiresAt,
       },
+    });
+  }
+
+  async consumeRecoveryCodeTx(
+    tx: Prisma.TransactionClient,
+    mfaId: string,
+    recoveryHash: string
+  ): Promise<boolean> {
+    const current = await tx.adminMFA.findUnique({
+      where: { id: mfaId },
+      select: { recoveryCodeHashes: true },
+    });
+    if (!current || !current.recoveryCodeHashes.includes(recoveryHash)) {
+      return false;
+    }
+    const remaining = current.recoveryCodeHashes.filter(
+      (hash) => hash !== recoveryHash
+    );
+    const updated = await tx.adminMFA.updateMany({
+      where: {
+        id: mfaId,
+        recoveryCodeHashes: { equals: current.recoveryCodeHashes },
+      },
+      data: { recoveryCodeHashes: remaining },
+    });
+    return updated.count === 1;
+  }
+
+  updateStepUpVerifiedAtTx(tx: Prisma.TransactionClient, sessionId: string) {
+    return tx.adminSession.update({
+      where: { id: sessionId },
+      data: { stepUpVerifiedAt: new Date(), mfaFailedAttempts: 0 },
+    });
+  }
+
+  async changePasswordAndRevokeSessionsTx(
+    tx: Prisma.TransactionClient,
+    adminId: string,
+    passwordHash: string,
+    revocationReason: string
+  ): Promise<void> {
+    await tx.adminAccount.update({
+      where: { id: adminId },
+      data: { passwordHash },
+    });
+    await tx.adminSession.updateMany({
+      where: { adminId, revokedAt: null },
+      data: { revokedAt: new Date(), revocationReason },
+    });
+  }
+
+  incrementMfaFailedAttempts(sessionId: string): Promise<number> {
+    return getPrisma().$transaction(async (tx) => {
+      const updated = await tx.adminSession.update({
+        where: { id: sessionId },
+        data: { mfaFailedAttempts: { increment: 1 } },
+        select: { mfaFailedAttempts: true },
+      });
+      return updated.mfaFailedAttempts;
+    });
+  }
+
+  failMfaSession(sessionId: string, reason: string) {
+    return getPrisma().adminSession.update({
+      where: { id: sessionId },
+      data: { revokedAt: new Date(), revocationReason: reason },
+    });
+  }
+
+  updateStepUpVerifiedAt(sessionId: string) {
+    return getPrisma().adminSession.update({
+      where: { id: sessionId },
+      data: { stepUpVerifiedAt: new Date(), mfaFailedAttempts: 0 },
     });
   }
 
@@ -150,6 +263,7 @@ export class AdminAuthRepository {
       select: {
         id: true,
         mfaVerified: true,
+        stepUpVerifiedAt: true,
         userAgent: true,
         expiresAt: true,
         revokedAt: true,
@@ -168,6 +282,13 @@ export class AdminAuthRepository {
   revokeSession(sessionId: string, revocationReason: string) {
     return getPrisma().adminSession.update({
       where: { id: sessionId },
+      data: { revokedAt: new Date(), revocationReason },
+    });
+  }
+
+  revokeAllSessionsForAdmin(adminId: string, revocationReason: string) {
+    return getPrisma().adminSession.updateMany({
+      where: { adminId, revokedAt: null },
       data: { revokedAt: new Date(), revocationReason },
     });
   }

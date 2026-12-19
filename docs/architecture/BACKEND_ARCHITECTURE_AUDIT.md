@@ -105,6 +105,21 @@ All five refactoring stages above have now been executed and verified:
 - **Mobile / core modules (22):** All 22 modules now expose `*.routes.ts` (thin) + `controllers/` + `services/` + `repositories/` + `dto/`, with `validations/` and `mappers/` added where the module has request payloads or entity serialization. Every route file is under 1.5 KB and contains no Prisma, Zod schema or audit logic.
 - **Admin modules (12):** All 12 admin modules (`auth`, `dashboard`, `users`, `farms`, `subscriptions`, `content`, `support`, `monitoring`, `configuration`, `staff`, `audit-logs`, `backup`) follow the same layering. The final six (`dashboard`, `support`, `content`, `monitoring`, `configuration`, `backup`) were refactored in Phase 12B without changing endpoint methods, paths or response shapes.
 - **Security & invariant fixes:** Cross-farm product injection, silent inventory clamping, non-atomic balance updates, notification IDOR, cross-farm foreign references and duplicated sync logic from Section 3 are resolved and covered by tests.
-- **Verification:** `npm run typecheck`, `npm run lint`, `npm run build`, `npm run prisma:validate` and `npm test` (14 files / 33 tests) all pass.
+- **Verification:** `npm run typecheck`, `npm run lint`, `npm run build`, `npm run prisma:validate` and `npm test` (14 files / 33 tests at Phase 12B; 16 files / 43 tests after AB-02) all pass.
 
-See sibling reports: [TARGET_ARCHITECTURE.md](./TARGET_ARCHITECTURE.md), [MODULE_STRUCTURE_STANDARD.md](./MODULE_STRUCTURE_STANDARD.md), [MODULE_DEPENDENCY_MAP.md](./MODULE_DEPENDENCY_MAP.md), [API_COMPATIBILITY_REPORT.md](./API_COMPATIBILITY_REPORT.md), [REFACTORING_CHANGELOG.md](./REFACTORING_CHANGELOG.md), [DATABASE_INTEGRITY_REPORT.md](./DATABASE_INTEGRITY_REPORT.md), [SECURITY_ARCHITECTURE_REPORT.md](./SECURITY_ARCHITECTURE_REPORT.md), [TEST_AND_VERIFICATION_REPORT.md](./TEST_AND_VERIFICATION_REPORT.md), [REMAINING_ARCHITECTURE_DEBT.md](./REMAINING_ARCHITECTURE_DEBT.md).
+---
+
+## 6. AB-02 Platform Refactoring Status (Updated 2026-12-19)
+
+AB-02 applied a second, architecture-focused pass without changing the modular-monolith style, API contracts, or database schema:
+
+- **Bootstrap:** `src/app.ts` reduced to a thin composition root; middleware and route registration extracted to `src/bootstrap/middleware.ts` and `src/bootstrap/routes.ts`.
+- **Request lifecycle:** request correlation moved before Helmet/CORS/JSON parsing; caller `x-request-id` values are sanitized; request metrics persist through a `RequestMetricsWriter` port (`database/repositories/request-metrics.repository.ts`).
+- **Configuration:** production validation now covers PostgreSQL `DATABASE_URL`, distinct JWT secrets, MFA key, port bounds, IANA timezone, and CORS origin syntax; `loadEnv` is test-injectable.
+- **Error handling:** malformed JSON, oversized bodies, and disallowed CORS origins map to explicit `400 INVALID_JSON`, `413 PAYLOAD_TOO_LARGE`, and `403 CORS_ORIGIN_DENIED` responses with request IDs.
+- **Ownership & cycles:** guards moved into `auth`, `admin/auth`, `admin/support`, and `farms`; `common/guards/` removed; idempotency moved to `database/transactions/`; shared `BD_PHONE_REGEX` moved to `common/validation/patterns.ts`. The shared admin audit writer (`common/audit/admin-audit-writer.ts`) broke the `admin/audit-logs ↔ admin/auth` cycle, and `admin/dashboard` now reads recent activity via `AuditLogsService`.
+- **Transactions:** `AdminAuthRepository.finalizePasswordLogin()` is now transactional.
+- **Verification:** backend `typecheck`, `lint`, `prisma:validate`, `build`, and `npm test` (**16 files / 43 tests**) pass; mobile `tsc --noEmit` and **13/13** domain suites pass. No Prisma schema or migration files were changed.
+- **Open security debt:** the AB-01 P0 tracked `backend/.env` and P1 authorization/MFA/RBAC findings remain open for AB-03; see `REMAINING_ARCHITECTURE_DEBT.md`.
+
+See sibling reports: [AB-02_ARCHITECTURE_REFACTOR_REPORT.md](./AB-02_ARCHITECTURE_REFACTOR_REPORT.md), [TARGET_ARCHITECTURE.md](./TARGET_ARCHITECTURE.md), [MODULE_STRUCTURE_STANDARD.md](./MODULE_STRUCTURE_STANDARD.md), [MODULE_DEPENDENCY_MAP.md](./MODULE_DEPENDENCY_MAP.md), [API_COMPATIBILITY_REPORT.md](./API_COMPATIBILITY_REPORT.md), [REFACTORING_CHANGELOG.md](./REFACTORING_CHANGELOG.md), [DATABASE_INTEGRITY_REPORT.md](./DATABASE_INTEGRITY_REPORT.md), [SECURITY_ARCHITECTURE_REPORT.md](./SECURITY_ARCHITECTURE_REPORT.md), [TEST_AND_VERIFICATION_REPORT.md](./TEST_AND_VERIFICATION_REPORT.md), [REMAINING_ARCHITECTURE_DEBT.md](./REMAINING_ARCHITECTURE_DEBT.md).

@@ -13,10 +13,13 @@ export const ADMIN_SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
  * the Secure flag is omitted so the browser can store the session.
  */
 function isSecureCookie(): boolean {
+	if (process.env.NODE_ENV === "production") {
+		return true;
+	}
 	const override = process.env.ADMIN_COOKIE_SECURE;
 	if (override === "true") return true;
 	if (override === "false") return false;
-	return process.env.NODE_ENV === "production";
+	return false;
 }
 
 export type AdminSessionCookiePayload = {

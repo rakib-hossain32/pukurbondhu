@@ -13,6 +13,8 @@ async function startServer() {
       timezone: env.appTimezone,
     });
   });
+  server.headersTimeout = 15_000;
+  server.requestTimeout = 30_000;
 
   const shutdown = async () => {
     server.close(async () => {

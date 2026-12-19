@@ -4,7 +4,7 @@ import {
   ForbiddenError,
   NotFoundError,
 } from "../../../common/errors/app-error.js";
-import { runWithIdempotency } from "../../../common/middleware/idempotency.js";
+import { runWithIdempotency } from "../../../database/transactions/idempotency.js";
 import type { AuthenticatedMobileUser } from "../../../types/express.js";
 import type { ExpenseDto } from "../dto/expenses.dto.js";
 import { toExpenseDto } from "../mappers/expenses.mapper.js";

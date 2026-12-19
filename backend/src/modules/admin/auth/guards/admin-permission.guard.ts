@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
-import { AuditResult } from "../../../generated/prisma/client.js";
-import { writeAdminAuditLog } from "../../modules/admin/audit-logs/audit-writer.js";
-import { ForbiddenError, UnauthorizedError } from "../errors/app-error.js";
+import { AuditResult } from "../../../../../generated/prisma/client.js";
+import { ForbiddenError, UnauthorizedError } from "../../../../common/errors/app-error.js";
+import { writeAdminAuditLog } from "../../../../common/audit/admin-audit-writer.js";
 
 export function requireAdminPermission(permissionCode: string) {
   return async (

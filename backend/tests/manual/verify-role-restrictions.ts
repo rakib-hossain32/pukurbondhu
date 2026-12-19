@@ -57,14 +57,15 @@ async function main() {
     console.log(`${ok ? "PASS" : "FAIL"} | ${label} | ${detail}`);
   };
 
-  // 1) Next BFF login as CONTENT_MANAGER (no MFA required for this role)
+  // 1) Next BFF login as CONTENT_MANAGER (MFA is required for every admin role)
   const login = await fetch(`${ADMIN_BASE}/api/admin/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
   });
   const lj = (await login.json()) as AdminLoginResponse;
-  check("BFF login CONTENT_MANAGER", login.status === 200 && lj.ok === true && lj.requiresMfa === false, `http=${login.status} role=${lj.admin?.roleCode}`);
+  const challengeToken = (lj as AdminLoginResponse & { challengeToken?: string }).challengeToken;
+  check("BFF login CONTENT_MANAGER requires MFA challenge", login.status === 200 && lj.ok === true && lj.requiresMfa === true && Boolean(challengeToken), `http=${login.status} requiresMfa=${String(lj.requiresMfa)}`);
   const setCookie = login.headers.get("set-cookie");
   const cookie = setCookie ? setCookie.split(";")[0]! : "";
 

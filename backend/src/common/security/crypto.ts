@@ -45,6 +45,17 @@ export function generateRandomToken(bytes = 32): string {
   return crypto.randomBytes(bytes).toString("base64url");
 }
 
+export function generateRecoveryCodes(count = 8): string[] {
+  return Array.from({ length: count }, () => {
+    const raw = crypto.randomBytes(10).toString("hex").toUpperCase();
+    return raw.match(/.{1,5}/g)?.join("-") ?? raw;
+  });
+}
+
+export function normalizeRecoveryCode(code: string): string {
+  return code.trim().toUpperCase().replace(/[\s-]/g, "");
+}
+
 export function sha256Hex(payload: unknown): string {
   return crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }
@@ -158,6 +169,7 @@ export async function verifyMobileAccessToken(
   const { payload } = await jwtVerify(token, mobileKey(), {
     issuer: "pukurbondhu-api",
     audience: "pukurbondhu-mobile",
+    algorithms: ["HS256"],
   });
   if (
     payload.tokenType !== "mobile_access" ||
@@ -198,6 +210,7 @@ export async function verifyAdminToken(
   const { payload } = await jwtVerify(token, adminKey(), {
     issuer: "pukurbondhu-api",
     audience: "pukurbondhu-admin",
+    algorithms: ["HS256"],
   });
   if (
     (payload.tokenType !== "admin_access" &&

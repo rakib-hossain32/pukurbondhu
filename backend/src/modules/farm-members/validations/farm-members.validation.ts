@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BD_PHONE_REGEX } from "../../auth/validations/auth.validation.js";
+import { BD_PHONE_REGEX } from "../../../common/validation/patterns.js";
 
 export const InviteMemberSchema = z.object({
   nameBn: z.string().min(2).max(100),

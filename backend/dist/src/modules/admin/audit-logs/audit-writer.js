@@ -1,5 +1,2 @@
-import { auditLogsService } from "./services/audit-logs.service.js";
-export function writeAdminAuditLog(params) {
-    return auditLogsService.writeAuditLog(params);
-}
+export { writeAdminAuditLog } from "../../../common/audit/admin-audit-writer.js";
 //# sourceMappingURL=audit-writer.js.map

@@ -1,5 +1,7 @@
 # PukurBondhu Admin Console — Phase 12D Final Acceptance Report
 
+> **AB-03 remediation update (2026-12-19):** AB-03 closed the Phase 12D authentication gaps (`AUTH-11`..`AUTH-13`), universal MFA policy, challenge binding/replay, recent step-up, password change, session revocation consistency, and `.env` index hygiene. The authentication suite now passes 15/15, AB-03 negative suites pass 11/11, and integration checks pass 9/9. **Acceptance remains denied / not production-ready** because out-of-scope Phase 12D Critical/High findings remain (`API-04`, `API-05`, `RBAC-POLICY-01`/`02`/`04`, `PRIV-08`) and deployment prerequisites (shared rate-limit store, password-recovery decision, secret rotation) must be completed. See `AB-03_ADMIN_AUTHENTICATION_SECURITY_REPORT.md`.
+
 **Report date:** 2026-12-18  
 **Auditor role:** Principal Application Security Engineer / QA Architect  
 **Phase:** 12D — Admin Security, Permission and Integration Verification  

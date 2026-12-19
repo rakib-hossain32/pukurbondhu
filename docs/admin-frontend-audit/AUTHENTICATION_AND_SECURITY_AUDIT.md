@@ -1,5 +1,7 @@
 # PukurBondhu Admin Console - Authentication and Security Audit
 
+> **AB-03 remediation update (2026-12-19):** Backend MFA token-type/session/revocation defects (`AUTH-11`..`AUTH-13`) and the BFF/console auth-boundary items in this AF-01 snapshot were addressed in AB-03: production cookies are always `Secure`, stale 401 cookies are cleared, unauthenticated/expired console sessions redirect to `/login`, and the post-login redirect sanitizer is hardened. Overall Admin Console release remains **not production-ready** due to out-of-scope Phase 12D RBAC/API/privacy blockers. Full evidence is in `docs/implementation/admin-console/AB-03_ADMIN_AUTHENTICATION_SECURITY_REPORT.md`.
+
 **Phase:** AF-01  
 **Audit date:** 2026-12-18  
 **Scope:** Admin login, MFA, sessions, logout, revoke/expiry, RBAC presentation, BFF security, browser storage, XSS/CSRF, redirects, privacy boundaries

@@ -1,7 +1,7 @@
 # PukurBondhu Backend — Database Integrity Report
 
 **Schema:** `backend/prisma/schema.prisma` · **Engine:** PostgreSQL · **ORM:** Prisma 7.10.1  
-**Verified:** 2026-12-18 via `npm run prisma:validate` and Vitest + PGlite integration tests.
+**Verified:** 2026-12-19 (AB-02 re-verification; original 2026-12-18) via `npm run prisma:validate` and Vitest + PGlite integration tests. AB-02 made no Prisma schema or migration changes.
 
 ## 1. Schema Inventory
 
@@ -52,7 +52,7 @@ Migration 0002 installs `pukurbondhu_prevent_audit_mutation()` and triggers `trg
 | Expense voiding | Soft-void + audit event inside one transaction; amount excluded from P&L while expense row stays immutable |
 | Duplicate mobile mutations | `clientMutationId` unique + `IdempotencyRecord` |
 | Sync conflicts | `baseVersion` optimistic check → `CONFLICT` result without overwriting newer server state |
-| Farm isolation | All farm-scoped queries filter `farmId` validated by `farm-scope.guard.ts` |
+| Farm isolation | All farm-scoped queries filter `farmId` validated by `modules/farms/guards/farm-scope.guard.ts` |
 
 ## 5. Verification Evidence
 
@@ -60,8 +60,10 @@ Migration 0002 installs `pukurbondhu_prevent_audit_mutation()` and triggers `trg
 - `tests/02-mobile-auth-rbac-and-sync.test.ts`: verifies financial math, feed double-count avoidance, stock guards, cross-farm isolation, sync conflict detection.
 - Module unit tests (`feed`, `inventory`, `payments`, `ponds`, `stocking`, `tasks`, `farm-members`, `notifications`): verify atomic-guard behavior with mocked repositories.
 - `npm run prisma:validate`: "The schema at prisma\\schema.prisma is valid".
+- AB-02 verification: `npm test` passes **16 files / 43 tests** with the same schema and migrations.
 
 ## 6. Preservation Notes
 
 - No table or column was dropped or renamed during the refactor.
+- AB-02 added no Prisma schema or migration changes; only TypeScript application structure and transactions were adjusted (`AdminAuthRepository.finalizePasswordLogin` now runs in a single transaction).
 - Migration 0001/0002 are already applied to the test database and remain valid forward migrations for fresh PostgreSQL instances (`prisma migrate deploy`).

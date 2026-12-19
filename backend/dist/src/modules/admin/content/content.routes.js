@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { requireAdminAuth } from "../../../common/guards/admin-auth.guard.js";
-import { requireAdminPermission } from "../../../common/guards/admin-permission.guard.js";
+import { requireAdminAuth } from "../auth/guards/admin-auth.guard.js";
+import { requireAdminPermission } from "../auth/guards/admin-permission.guard.js";
 import { validateBody } from "../../../common/validation/validate.js";
 import { adminContentController } from "./controllers/content.controller.js";
 import { CreateAnnouncementSchema, CreateCampaignSchema, UpsertSpeciesSchema, } from "./validations/content.validation.js";

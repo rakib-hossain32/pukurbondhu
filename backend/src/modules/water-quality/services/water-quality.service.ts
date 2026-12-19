@@ -1,6 +1,6 @@
 import { WaterFlagStatus, type Prisma } from "../../../../generated/prisma/client.js";
 import { ForbiddenError, NotFoundError } from "../../../common/errors/app-error.js";
-import { assertPondInScope } from "../../../common/guards/farm-scope.guard.js";
+import { assertPondInScope } from "../../farms/guards/farm-scope.guard.js";
 import type {
   AuthenticatedMobileUser,
   FarmAuthContext,

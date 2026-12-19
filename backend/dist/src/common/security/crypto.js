@@ -38,6 +38,15 @@ export function hashIpAddress(ip) {
 export function generateRandomToken(bytes = 32) {
     return crypto.randomBytes(bytes).toString("base64url");
 }
+export function generateRecoveryCodes(count = 8) {
+    return Array.from({ length: count }, () => {
+        const raw = crypto.randomBytes(10).toString("hex").toUpperCase();
+        return raw.match(/.{1,5}/g)?.join("-") ?? raw;
+    });
+}
+export function normalizeRecoveryCode(code) {
+    return code.trim().toUpperCase().replace(/[\s-]/g, "");
+}
 export function sha256Hex(payload) {
     return crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }
@@ -116,6 +125,7 @@ export async function verifyMobileAccessToken(token) {
     const { payload } = await jwtVerify(token, mobileKey(), {
         issuer: "pukurbondhu-api",
         audience: "pukurbondhu-mobile",
+        algorithms: ["HS256"],
     });
     if (payload.tokenType !== "mobile_access" ||
         typeof payload.sub !== "string" ||
@@ -147,6 +157,7 @@ export async function verifyAdminToken(token) {
     const { payload } = await jwtVerify(token, adminKey(), {
         issuer: "pukurbondhu-api",
         audience: "pukurbondhu-admin",
+        algorithms: ["HS256"],
     });
     if ((payload.tokenType !== "admin_access" &&
         payload.tokenType !== "admin_mfa_challenge") ||

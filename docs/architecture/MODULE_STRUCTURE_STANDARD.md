@@ -23,7 +23,7 @@ src/modules/<module-name>/
     <module-name>.service.test.ts # optional focused unit tests
 ```
 
-Current inventory: **34** route files, **34** controllers, **34** services, **34** repositories, **34** DTO files, **29** validation files, **31** mapper files. Layers that would be empty (e.g. read-only modules without payloads) are intentionally omitted rather than created blank.
+Current inventory: **34** route files, **34** controllers, **34** services, **35** repository files (34 module repositories + `farms/repositories/farm-scope.repository.ts`), **34** DTO files, **29** validation files, **31** mapper files, **5** module-owned guards, and **8** module unit-test files. Layers that would be empty (e.g. read-only modules without payloads) are intentionally omitted rather than created blank.
 
 ## 2. Layer Rules
 
@@ -33,6 +33,11 @@ Current inventory: **34** route files, **34** controllers, **34** services, **34
 - May use `router.use(...)` only when every route in the module shares the same guard/permission (admin `configuration`, `content`, `support`, `dashboard`, `monitoring`).
 - **Forbidden:** `getPrisma`, `prisma-client`, `from "zod"`, `audit-writer`, query calls (`.findMany(`, `.create(`, ...), `$transaction`, inline handlers.
 - Verified automatically by `tests/06-architecture-boundaries.test.ts`.
+
+### Guards (`guards/*.guard.ts`)
+- Guards live in the module that owns the authorization decision: `auth/guards/mobile-auth.guard.ts`, `admin/auth/guards/{admin-auth,admin-permission}.guard.ts`, `admin/support/guards/admin-support-access.guard.ts`, `farms/guards/farm-scope.guard.ts`.
+- A guard may call its own module's repository (e.g. `authRepository.findSessionForAuth`, `adminAuthRepository.findSessionWithAdminAndMfa`, `adminSupportRepository.findActiveAccessGrant`, `farmScopeRepository`) and the shared `writeAdminAuditLog` in `common/audit/admin-audit-writer.ts`.
+- **Forbidden:** placing domain guards in `common/guards/`; admin guards importing mobile modules or vice versa. Enforced by `tests/06-architecture-boundaries.test.ts`.
 
 ### Controllers (`*.controller.ts`)
 - Class with arrow-function handlers `(req, res, next) => Promise<void>`; export singleton instance.
@@ -46,7 +51,7 @@ Current inventory: **34** route files, **34** controllers, **34** services, **34
   ```ts
   constructor(private readonly repo: MyRepository = myRepository) {}
   ```
-- Enforce business invariants, run transactions through repository `withTransaction` helpers, call `writeAdminAuditLog` for sensitive admin actions, coordinate with other modules through their exported services/mappers.
+- Enforce business invariants, run transactions through repository `withTransaction` helpers, call `writeAdminAuditLog` from `common/audit/admin-audit-writer.ts` for sensitive admin actions, coordinate with other modules through their exported services/mappers.
 - Return DTOs mapped via the module's mapper.
 - **Forbidden:** Express imports, `getPrisma`, request/response objects.
 
@@ -74,17 +79,19 @@ Current inventory: **34** route files, **34** controllers, **34** services, **34
 
 ```text
 routes -> guards + validations + controllers
+guards -> own module repository + common/audit writer
 controllers -> services
-services -> repositories + mappers + dto + other modules' services/mappers + audit-writer
+services -> repositories + mappers + dto + other modules' services/mappers + common/audit writer
 repositories -> prisma-client
+common/* -> database/repositories adapters (never prisma-client directly)
 ```
 
-No cycle may be introduced between modules at the repository layer. Cross-module calls are one-directional service/mapper dependencies (see `MODULE_DEPENDENCY_MAP.md`).
+No cycle may be introduced between modules. Cross-module calls are one-directional service/mapper/guard dependencies, and admin modules must not import mobile/farm modules (or vice versa); both are enforced by `tests/06-architecture-boundaries.test.ts` (see `MODULE_DEPENDENCY_MAP.md`).
 
 ## 5. Adding a New Module Checklist
 
 1. Create `<module>/` with route/controller/service/repository (+ validation/dto/mapper if needed).
-2. Register the router in `src/app.ts` under `/api/v1` (core) or `/api/v1/admin` (admin).
+2. Register the router in `src/bootstrap/routes.ts` under `/api/v1` (core) or `/api/v1/admin` (admin); keep `src/app.ts` as a thin composition root.
 3. Add permission code to `ADMIN_PERMISSIONS` / `ROLE_PERMISSION_MAP` if admin.
 4. Add audit actions to `ADMIN_AUDIT_SPECIFICATION.md` when writing audit logs.
-5. Add at least one integration/contract test; run `typecheck`, `lint`, `test`.
+5. Add at least one integration/contract test; run `typecheck`, `lint`, `test` (architecture boundary tests will verify layering and acyclicity).

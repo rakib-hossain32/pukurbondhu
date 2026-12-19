@@ -1,9 +1,16 @@
 import { redactSensitiveObject } from "../middleware/redact-sensitive.js";
+import { env } from "../../config/env.js";
 
 type LogLevel = "info" | "warn" | "error";
 
+export interface Logger {
+  info: (message: string, meta?: Record<string, unknown>) => void;
+  warn: (message: string, meta?: Record<string, unknown>) => void;
+  error: (message: string, meta?: Record<string, unknown>) => void;
+}
+
 function writeLog(level: LogLevel, message: string, meta?: Record<string, unknown>) {
-  if (process.env.NODE_ENV === "test" && level === "info") {
+  if (env.isTest && level === "info") {
     return;
   }
   const entry = {
@@ -22,7 +29,7 @@ function writeLog(level: LogLevel, message: string, meta?: Record<string, unknow
   }
 }
 
-export const logger = {
+export const logger: Logger = {
   info: (message: string, meta?: Record<string, unknown>) =>
     writeLog("info", message, meta),
   warn: (message: string, meta?: Record<string, unknown>) =>

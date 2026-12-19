@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireMobileAuth } from "../../common/guards/mobile-auth.guard.js";
+import { requireMobileAuth } from "../auth/guards/mobile-auth.guard.js";
 import { notificationsController } from "./controllers/notifications.controller.js";
 export function createNotificationsRouter() {
     const router = Router();

@@ -58,6 +58,15 @@ export class ConflictError extends AppError {
   }
 }
 
+export class TooManyRequestsError extends AppError {
+  constructor(
+    message = "Too many requests. Please retry later.",
+    code = "TOO_MANY_REQUESTS"
+  ) {
+    super(429, code, message);
+  }
+}
+
 export class InsufficientStockError extends AppError {
   constructor(message = "মজুদের চেয়ে বেশি খাদ্য ব্যবহার করা যাবে না।") {
     super(422, "INSUFFICIENT_STOCK", message);

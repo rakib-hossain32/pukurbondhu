@@ -1,6 +1,4 @@
-import { AuditResult, type Prisma } from "../../../../../generated/prisma/client.js";
-import { redactSensitiveObject } from "../../../../common/middleware/redact-sensitive.js";
-import { hashIpAddress } from "../../../../common/security/crypto.js";
+import { writeAdminAuditLog } from "../../../../common/audit/admin-audit-writer.js";
 import type {
   AdminAuditLogDto,
   WriteAdminAuditParams,
@@ -18,27 +16,7 @@ export class AuditLogsService {
   ) {}
 
   async writeAuditLog(params: WriteAdminAuditParams): Promise<void> {
-    const safeBefore =
-      params.before !== undefined
-        ? (redactSensitiveObject(params.before) as Prisma.InputJsonValue)
-        : undefined;
-    const safeAfter =
-      params.after !== undefined
-        ? (redactSensitiveObject(params.after) as Prisma.InputJsonValue)
-        : undefined;
-
-    await this.repo.createAuditEntry({
-      adminId: params.adminId,
-      action: params.action,
-      targetType: params.targetType,
-      targetId: params.targetId,
-      reason: params.reason,
-      requestId: params.requestId,
-      ipHash: hashIpAddress(params.ip),
-      beforeJson: safeBefore,
-      afterJson: safeAfter,
-      result: params.result ?? AuditResult.SUCCESS,
-    });
+    await writeAdminAuditLog(params);
   }
 
   async searchAuditLogs(query: ListAuditLogsQuery): Promise<{
@@ -54,6 +32,11 @@ export class AuditLogsService {
       page: query.page,
       pageSize: query.pageSize,
     };
+  }
+
+  async getRecentAuditLogs(limit: number): Promise<AdminAuditLogDto[]> {
+    const records = await this.repo.findRecentAuditEntries(limit);
+    return records.map(toAdminAuditLogDto);
   }
 }
 

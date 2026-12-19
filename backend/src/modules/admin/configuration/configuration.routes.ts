@@ -1,6 +1,7 @@
 import { Router } from "express";
-import { requireAdminAuth } from "../../../common/guards/admin-auth.guard.js";
-import { requireAdminPermission } from "../../../common/guards/admin-permission.guard.js";
+import { requireAdminAuth } from "../auth/guards/admin-auth.guard.js";
+import { requireAdminPermission } from "../auth/guards/admin-permission.guard.js";
+import { requireRecentAdminStepUp } from "../auth/guards/admin-step-up.guard.js";
 import { validateBody } from "../../../common/validation/validate.js";
 import { adminConfigurationController } from "./controllers/configuration.controller.js";
 import {
@@ -16,12 +17,14 @@ export function createAdminConfigurationRouter(): Router {
   router.get("/flags", adminConfigurationController.listFlags);
   router.put(
     "/flags",
+    requireRecentAdminStepUp(),
     validateBody(UpsertFeatureFlagSchema),
     adminConfigurationController.upsertFlag
   );
   router.get("/settings", adminConfigurationController.listSettings);
   router.put(
     "/settings",
+    requireRecentAdminStepUp(),
     validateBody(UpsertConfigSchema),
     adminConfigurationController.upsertSetting
   );

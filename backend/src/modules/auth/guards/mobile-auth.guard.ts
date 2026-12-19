@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
-import { getPrisma } from "../../database/prisma-client.js";
-import { ForbiddenError, UnauthorizedError } from "../errors/app-error.js";
-import { verifyMobileAccessToken } from "../security/crypto.js";
+import { ForbiddenError, UnauthorizedError } from "../../../common/errors/app-error.js";
+import { verifyMobileAccessToken } from "../../../common/security/crypto.js";
+import { authRepository } from "../repositories/auth.repository.js";
 
 export async function requireMobileAuth(
   req: Request,
@@ -25,11 +25,7 @@ export async function requireMobileAuth(
       throw new UnauthorizedError("অবৈধ বা মেয়াদোত্তীর্ণ মোবাইল টোকেন।", "INVALID_TOKEN");
     }
 
-    const prisma = getPrisma();
-    const session = await prisma.userSession.findUnique({
-      where: { id: claims.sessionId },
-      include: { user: true },
-    });
+    const session = await authRepository.findSessionForAuth(claims.sessionId);
 
     if (
       !session ||

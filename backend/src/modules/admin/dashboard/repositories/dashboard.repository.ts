@@ -87,21 +87,6 @@ export class AdminDashboardRepository {
     });
   }
 
-  findRecentAuditLogs(limit: number) {
-    return getPrisma().adminAuditLog.findMany({
-      include: {
-        admin: {
-          select: {
-            id: true,
-            displayName: true,
-            role: { select: { code: true } },
-          },
-        },
-      },
-      orderBy: { createdAt: "desc" },
-      take: limit,
-    });
-  }
 }
 
 export const adminDashboardRepository = new AdminDashboardRepository();

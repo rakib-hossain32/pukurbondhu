@@ -18,7 +18,32 @@ function sanitizeNextPath(raw: string | null): string {
 	if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
 		return "/";
 	}
-	return raw;
+	if (/[\\\u0000-\u001f\u007f]/.test(raw)) {
+		return "/";
+	}
+	try {
+		const base = "http://admin.local";
+		const parsed = new URL(raw, base);
+		if (parsed.origin !== base) {
+			return "/";
+		}
+		let decodedPath: string;
+		try {
+			decodedPath = decodeURIComponent(parsed.pathname);
+		} catch {
+			return "/";
+		}
+		if (
+			decodedPath.startsWith("//") ||
+			decodedPath.includes("\\") ||
+			/[\u0000-\u001f\u007f]/.test(decodedPath)
+		) {
+			return "/";
+		}
+		return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+	} catch {
+		return "/";
+	}
 }
 
 function LoginForm() {
@@ -29,6 +54,7 @@ function LoginForm() {
 	const [password, setPassword] = useState("");
 	const [otpCode, setOtpCode] = useState("");
 	const [challengeToken, setChallengeToken] = useState<string | null>(null);
+	const [mfaEnrolled, setMfaEnrolled] = useState(false);
 	const [enrollment, setEnrollment] = useState<{
 		otpauthUri: string;
 		secretBase32: string;
@@ -55,6 +81,7 @@ function LoginForm() {
 			}
 			if (json.requiresMfa) {
 				setChallengeToken(json.challengeToken);
+				setMfaEnrolled(Boolean(json.mfaEnrolled));
 				setEnrollment(null);
 				return;
 			}
@@ -204,7 +231,7 @@ function LoginForm() {
 										</span>
 									</p>
 								</div>
-							) : (
+							) : !mfaEnrolled ? (
 								<Button
 									disabled={busy}
 									onClick={handleEnroll}
@@ -213,7 +240,7 @@ function LoginForm() {
 								>
 									Generate authenticator enrollment (first-time MFA only)
 								</Button>
-							)}
+							) : null}
 							<label className="flex flex-col gap-1.5 text-sm">
 								<span className="font-medium">Verification code</span>
 								<Input

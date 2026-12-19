@@ -1,5 +1,6 @@
 import "server-only";
 
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
 import { AppShell } from "@/components/layout/app-shell";
@@ -14,13 +15,16 @@ import { readAdminSession } from "@/lib/server/session";
 async function loadAdminSummary(): Promise<AdminSessionSummary> {
 	const session = await readAdminSession();
 	if (!session) {
-		return null;
+		redirect("/login");
 	}
 	const result = await callBackendWithSession<DashboardMeResponse>({
 		path: "/auth/me",
 		session,
 	});
 	if (!result.ok) {
+		if (result.status === 401 || result.status === 403) {
+			redirect("/login");
+		}
 		return null;
 	}
 	const admin = result.data.admin;

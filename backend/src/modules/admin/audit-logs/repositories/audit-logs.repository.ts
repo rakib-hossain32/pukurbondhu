@@ -3,19 +3,20 @@ import { getPrisma } from "../../../../database/prisma-client.js";
 import type { ListAuditLogsQuery } from "../validations/audit-logs.validation.js";
 
 export class AuditLogsRepository {
-  createAuditEntry(data: {
-    adminId: string | null;
-    action: string;
-    targetType: string;
-    targetId: string;
-    reason: string;
-    requestId: string;
-    ipHash: string;
-    beforeJson?: Prisma.InputJsonValue;
-    afterJson?: Prisma.InputJsonValue;
-    result: AuditResult;
-  }) {
-    return getPrisma().adminAuditLog.create({ data });
+  findRecentAuditEntries(limit: number) {
+    return getPrisma().adminAuditLog.findMany({
+      include: {
+        admin: {
+          select: {
+            id: true,
+            displayName: true,
+            role: { select: { code: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+    });
   }
 
   async searchAuditEntries(query: ListAuditLogsQuery) {

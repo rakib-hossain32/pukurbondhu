@@ -2,7 +2,10 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import { loadDashboardData, parseDashboardRangeDays } from "@/lib/server/dashboard-service";
-import { readAdminSession } from "@/lib/server/session";
+import {
+	clearAdminSessionCookie,
+	readAdminSession,
+} from "@/lib/server/session";
 
 export async function handleDashboard(request: Request): Promise<NextResponse> {
 	const url = new URL(request.url);
@@ -23,7 +26,8 @@ export async function handleDashboard(request: Request): Promise<NextResponse> {
 
 	const result = await loadDashboardData({ days, session });
 	if (!result.ok) {
-		return NextResponse.json(result, { status: result.status || 502 });
+		const response = NextResponse.json(result, { status: result.status || 502 });
+		return result.status === 401 ? clearAdminSessionCookie(response) : response;
 	}
 
 	return NextResponse.json({

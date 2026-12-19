@@ -1,5 +1,7 @@
 # PukurBondhu Admin Console — Phase 12D Security Audit
 
+> **AB-03 remediation update (2026-12-19):** Authentication findings `AUTH-11`/`AUTH-12`/`AUTH-13`, MFA coverage for `SUPPORT_AGENT`/`CONTENT_MANAGER`, challenge binding/replay, step-up, password change, and secret hygiene were remediated and re-verified. Phase 12D auth is now 15/15 pass and the rate-limit suite is 1/1 pass. This report's historical audit counts remain as recorded; see `AB-03_ADMIN_AUTHENTICATION_SECURITY_REPORT.md`. The Admin Console is still **not production-ready** because Critical/High RBAC, API-security, and privacy failures remain outside AB-03 scope.
+
 **Audit date:** 2026-12-18  
 **Auditor role:** Principal Application Security Engineer / QA Architect  
 **Decision:** **FAIL — NOT PRODUCTION-READY**

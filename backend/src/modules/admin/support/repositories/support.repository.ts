@@ -15,6 +15,17 @@ export class AdminSupportRepository {
     return getPrisma().$transaction(fn);
   }
 
+  findActiveAccessGrant(adminId: string, farmId: string, now = new Date()) {
+    return getPrisma().supportAccessGrant.findFirst({
+      where: {
+        adminId,
+        farmId,
+        revokedAt: null,
+        expiresAt: { gt: now },
+      },
+    });
+  }
+
   async searchTickets(query: ListSupportTicketsQuery) {
     const prisma = getPrisma();
     const where: Prisma.SupportTicketWhereInput = query.status

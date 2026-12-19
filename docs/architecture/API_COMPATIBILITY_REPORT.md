@@ -1,6 +1,6 @@
 # PukurBondhu Backend — API Compatibility Report
 
-**Verification date:** 2026-12-18 · **Baseline:** pre-refactor routes in commits/working tree before Phase 12B refactor.
+**Verification date:** 2026-12-19 (AB-02 re-verification; original baseline 2026-12-18) · **Baseline:** pre-refactor routes in commits/working tree before Phase 12B refactor.
 
 ## 1. Compatibility Verdict
 
@@ -12,7 +12,8 @@
 | Admin API paths & guards | **Preserved** — each endpoint keeps the same auth + permission code |
 | Admin JSON response shapes | **Preserved**; two additive/improved areas documented below |
 | HTTP status codes | **Preserved** (incl. 201 vs 200 on backup trigger based on `VERIFIED`) |
-| Existing automated tests | **12/12 files, 24/24 tests pass without modification** |
+| Existing automated tests | **16/16 backend files, 43/43 tests pass**; mobile `tsc --noEmit` and 13/13 domain suites pass |
+| AB-02 route/payload compatibility | **Preserved** — no route path, HTTP method, guard, or success response shape changed |
 
 ## 2. Additive / Strictness Changes (Documented)
 
@@ -25,6 +26,18 @@
 3. **`GET /api/v1/admin/users` / `GET /api/v1/admin/support/tickets`**:
    - Phone numbers are always masked via `maskPhoneNumber`; raw `phone` remains absent from admin responses.
 4. **`maskPhoneNumber` overload** (`common/middleware/redact-sensitive.ts`): TypeScript return type is now `string` for non-null input (runtime identical). Fixes 3 compile errors in `admin/users/mappers/users.mapper.ts`.
+
+### AB-02 Platform Changes (Error Paths Only)
+
+AB-02 did not change any valid-request contract. It made existing invalid-request behavior explicit and typed:
+
+1. Malformed JSON bodies now return `400 { code: "INVALID_JSON", message, requestId }` instead of falling through to a generic 500.
+2. Bodies over the existing `1mb` parser limit now return `413 { code: "PAYLOAD_TOO_LARGE", message, requestId }`.
+3. Requests from origins outside `CORS_ALLOWED_ORIGINS` now return `403 { code: "CORS_ORIGIN_DENIED", message, requestId }` instead of a generic CORS failure.
+4. Caller-supplied `x-request-id` values outside `[A-Za-z0-9._:-]{1,128}` are replaced with a generated UUID; valid caller IDs are still echoed.
+5. All responses (including the above errors) carry `x-request-id` and `requestId`.
+
+These changes only affect malformed/unauthorized-by-policy requests; valid mobile and admin requests keep the same status codes and success envelopes.
 
 No breaking contract change was required. No mobile API endpoint was modified.
 
@@ -67,6 +80,9 @@ No breaking contract change was required. No mobile API endpoint was modified.
 
 ## 4. Compatibility Evidence
 
-- `tests/01..04` (written against the pre-refactor API) pass unmodified after refactoring all 34 modules.
+- `tests/01..04` (written against the pre-refactor API) pass unmodified after refactoring all 34 modules and after AB-02.
 - New `tests/05-admin-management-api-contracts.test.ts` asserts the exact admin response keys and status codes (`window`, `metrics`, `tickets/total/page/pageSize`, `flag`, `configuration`, `history`, `backupRecord`, etc.).
-- New `tests/06-architecture-boundaries.test.ts` proves no route file performs Prisma/Zod/audit logic.
+- `tests/06-architecture-boundaries.test.ts` proves no route file performs Prisma/Zod/audit logic and enforces acyclic, domain-isolated module dependencies.
+- `tests/07-dashboard-api-verification.test.ts` cross-checks dashboard KPIs and role restrictions.
+- `tests/08-ab02-platform-architecture.test.ts` verifies the AB-02 error-path, correlation, telemetry, and configuration behavior.
+- Mobile verification: `npx tsc --noEmit` passes and `node tests/run-tests.mjs` passes 13/13 suites (with the pre-existing non-failing `MODULE_TYPELESS_PACKAGE_JSON` warning).
