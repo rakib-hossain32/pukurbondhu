@@ -290,7 +290,7 @@ describe("AB-05 Admin Dashboard and Analytics APIs", () => {
           status: "ACTIVE",
         },
       });
-      await h.prisma.pond.create({
+      const pond3 = await h.prisma.pond.create({
         data: {
           farmId: f2.id,
           nameBn: "Pond 3",
@@ -327,7 +327,7 @@ describe("AB-05 Admin Dashboard and Analytics APIs", () => {
       await h.prisma.cultureCycle.create({
         data: {
           farmId: f2.id,
-          pondId: pond1.id,
+          pondId: pond3.id,
           nameBn: "Cycle 2",
           cultureMethodBn: "Semi-intensive",
           speciesIds: ["PANGAS"],

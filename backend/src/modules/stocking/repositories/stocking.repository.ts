@@ -20,7 +20,7 @@ export class StockingRepository {
     cycleId: string;
     avgWeightG: number;
     initialBiomassKg: number;
-    totalCost: number;
+    totalCost: string;
     createdByUserId: string;
     body: CreateStockingInput;
   }) {

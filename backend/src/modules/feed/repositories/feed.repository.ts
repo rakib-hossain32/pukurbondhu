@@ -40,7 +40,7 @@ export class FeedRepository {
       occurredAt: Date;
       feedingSession: FeedingSession;
       quantityKg: number;
-      costSnapshot: number;
+      costSnapshot: string;
       recordedByUserId: string;
       recordedByBn: string;
       overrideReasonBn: string | null;

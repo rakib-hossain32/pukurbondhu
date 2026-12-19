@@ -3,9 +3,13 @@
 **Phase:** 12B (Production Backend, Admin API and Platform Security)  
 **Date:** 2026-12-18 · **Status:** Backend APIs implemented and verified. Phase 12C wired the Overview dashboard to these live APIs (see `ADMIN_DASHBOARD_INTEGRATION_REPORT.md`); the remaining admin modules are Phase 12D.
 
-> **AB-04 update (2026-12-19):** Admin authorization now uses granular `platform.*` permissions. The shared catalog has since been expanded by AB-06 to 50 permissions. `admin/subscriptions` exposes 4 routes (list, detail, events, update), and `admin/support` uses granular ticket permissions. See `ADMIN_API_CONTRACT.md` and `AB-04_PLATFORM_RBAC_AUTHORIZATION_REPORT.md`.
+> **AB-04 update (2026-12-19):** Admin authorization now uses granular `platform.*` permissions. The shared catalog has since been expanded by AB-06 and AB-10 to 51 permissions. `admin/subscriptions` exposes 4 routes (list, detail, events, update), and `admin/support` uses granular ticket permissions. See `ADMIN_API_CONTRACT.md` and `AB-04_PLATFORM_RBAC_AUTHORIZATION_REPORT.md`.
 
 > **AB-06 update (2026-12-19):** `admin/users` now exposes 9 routes (list, deletion-requests list, deletion decision, detail, verification, sessions list, session revoke, activity, status update) and `admin/farms` exposes 11 routes (list, detail, members, verification, status, activity, support-grant list/request/approve/revoke, support-inspect). New routes enforce granular permissions, masked/field-filtered responses, append-only verification, transactional account deletion, and recent step-up for privileged mutations. See `AB-06_USER_AND_FARM_MANAGEMENT_REPORT.md`.
+
+> **AB-10 update (2026-12-19):** `admin/staff` now exposes 9 routes (list, detail, permissions catalog, roles, security-events feed, create, role update, status update, role-permission update) with actor-ceiling, self-change, `SUPER_ADMIN`, and last-active-`SUPER_ADMIN` protections, plus transactional session revocation and audit. `admin/audit-logs` adds correlation filters and read-time redaction. See `AB-10_STAFF_GOVERNANCE_AND_AUDIT_REPORT.md`.
+
+> **AB-08 update (2026-12-19):** `admin/content` now exposes 23 routes with governed species/announcement lifecycles, optimistic versioning, immutable revision history, validated campaign audiences, explicit audience preview/hash, idempotent no-cap dispatch, and a durable notification-delivery ledger. FCM remains honestly `NOT_CONFIGURED` because no verified send client or device-token registry exists. See `AB-08_CONTENT_GOVERNANCE_REPORT.md`.
 
 ## 1. Scope Completed
 
@@ -20,11 +24,11 @@ All 12 admin modules follow the standard `routes → controllers → services �
 | `admin/users` | `/api/v1/admin/users` | C/S/R/V/D/M | 9 (list/search, deletion-requests list, deletion decision, detail, verification, sessions list/revoke, activity, status update) |
 | `admin/farms` | `/api/v1/admin/farms` | C/S/R/V/D/M | 11 (list, detail, members, verification, status, activity, support-access grants, reason-gated support-inspect) |
 | `admin/subscriptions` | `/api/v1/admin/subscriptions` | C/S/R/V/D/M | 2 (list, update by farm) |
-| `admin/content` | `/api/v1/admin/content` | C/S/R/V/D/M | 7 (species list/upsert, announcements list/create, campaigns list/create/dispatch) |
+| `admin/content` | `/api/v1/admin/content` | C/S/R/V/D/M | 23 (species/announcement lifecycle and revisions, campaign preview/detail/deliveries/dispatch/retry-push) |
 | `admin/support` | `/api/v1/admin/support` | C/S/R/V/D/M | 5 (tickets list/create/detail/update, message reply) |
 | `admin/monitoring` | `/api/v1/admin/monitoring` | C/S/R/V/D | 1 (overview) |
 | `admin/configuration` | `/api/v1/admin/configuration` | C/S/R/V/D/M | 4 (flags GET/PUT, settings GET/PUT) |
-| `admin/staff` | `/api/v1/admin/staff` | C/S/R/V/D/M | 5 (list, roles, create, role update, status update) |
+| `admin/staff` | `/api/v1/admin/staff` | C/S/R/V/D/M | 9 (list, detail, permissions catalog, roles, security events, create, role update, status update, role-permission update) |
 | `admin/audit-logs` | `/api/v1/admin/audit-logs` | C/S/R/V/D/M | 1 (read/search only — append-only) |
 | `admin/backup` | `/api/v1/admin/backup` | C/S/R/D/M | 3 (status, history, trigger) |
 
@@ -55,6 +59,15 @@ Result: **34/34 modules** (22 core + 12 admin) have routes, controllers, service
 - Phone numbers are masked in admin DTOs; password hashes, MFA secrets and session token hashes are never returned.
 - Dashboards aggregate live PostgreSQL rows (no fabricated demo numbers); empty datasets return `isEmpty: true` and `null` metrics where appropriate.
 - Monitoring reads real `ApiRequestMetricLog` rows written by the global request middleware, live DB ping latency, sync queue counts, attachment storage aggregates and backup records; external providers return `NOT_CONFIGURED`.
+
+### 5.1 AB-08 content governance and notification architecture
+
+`admin/content` is split into lifecycle and campaign services behind the `AdminContentService` facade. Controllers handle only HTTP binding; validations enforce schemas; domain modules own lifecycle transitions, audience hashing, and push retry/dead-letter policy.
+
+- `content-lifecycle.service.ts` owns species and announcement create/edit/review/publish/archive operations. Every mutation is transactional, increments an optimistic `version`, writes an immutable `ContentRevision`, and writes an `AdminAuditLog` row in the same transaction.
+- `content-campaign.service.ts` owns audience preview, hash binding, idempotent dispatch, delivery listing, retry queueing, and the bounded `processPendingPushDeliveries` processor. Dispatch claims the campaign atomically from `DRAFT`/`SCHEDULED`, creates in-app notifications and per-recipient delivery rows in one transaction, and never truncates audiences at 500 users.
+- `push-provider.ts` defines the provider boundary. `FcmPushProvider` always reports `NOT_CONFIGURED`, even when `FCM_SERVICE_ACCOUNT_JSON` contains credential-shaped fields, because this build has no verified FCM send client or device-token registry. No simulated push delivery is performed.
+- No background worker or scheduler is deployed in this build. The delivery ledger and idempotent retry policy are durable, but `processPendingPushDeliveries` must be invoked by an operational worker only after a verified provider integration is approved.
 
 ## 6. Mobile Backward Compatibility
 

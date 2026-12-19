@@ -64,6 +64,11 @@ const EnvSchema = z.object({
   SENTRY_DSN: z.string().optional(),
   GOOGLE_PLAY_VITALS_CREDENTIALS: z.string().optional(),
   CLOUD_BACKUP_BUCKET: z.string().optional(),
+  RETENTION_OTP_CHALLENGE_DAYS: z.coerce.number().int().min(1).max(3650).default(7),
+  RETENTION_USER_SESSION_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
+  RETENTION_ADMIN_SESSION_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
+  RETENTION_IDEMPOTENCY_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
+  RETENTION_API_METRIC_DAYS: z.coerce.number().int().min(1).max(3650).default(30),
 });
 
 export type AppEnv = ReturnType<typeof loadEnv>;
@@ -137,6 +142,13 @@ export function loadEnv(source?: NodeJS.ProcessEnv) {
       sentryConfigured: Boolean(parsed.SENTRY_DSN),
       playVitalsConfigured: Boolean(parsed.GOOGLE_PLAY_VITALS_CREDENTIALS),
       cloudBackupConfigured: Boolean(parsed.CLOUD_BACKUP_BUCKET),
+    },
+    retention: {
+      otpChallengeDays: parsed.RETENTION_OTP_CHALLENGE_DAYS,
+      userSessionDays: parsed.RETENTION_USER_SESSION_DAYS,
+      adminSessionDays: parsed.RETENTION_ADMIN_SESSION_DAYS,
+      idempotencyRecordDays: parsed.RETENTION_IDEMPOTENCY_DAYS,
+      apiRequestMetricLogDays: parsed.RETENTION_API_METRIC_DAYS,
     },
   };
 }

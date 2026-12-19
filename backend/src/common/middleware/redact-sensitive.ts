@@ -22,6 +22,12 @@ export function redactSensitiveObject(value: unknown, depth = 0): unknown {
   if (value === null || value === undefined) {
     return value;
   }
+  if (value instanceof Date) {
+    return value;
+  }
+  if (typeof value === "bigint") {
+    return value.toString();
+  }
   if (depth > 6) {
     return "[TRUNCATED]";
   }

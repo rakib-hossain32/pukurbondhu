@@ -22,9 +22,11 @@ export function redactSensitiveText(
 
   const redacted = trimmed
     .replace(EMAIL_PATTERN, "[REDACTED_EMAIL]")
-    .replace(SECRET_ASSIGNMENT_PATTERN, (_match, key: string) => `${key}=[REDACTED]`)
     .replace(BEARER_PATTERN, "[REDACTED_TOKEN]")
     .replace(JWT_PATTERN, "[REDACTED_TOKEN]")
+    .replace(SECRET_ASSIGNMENT_PATTERN, (match, key: string) =>
+      match.includes("[REDACTED") ? match : `${key}=[REDACTED]`
+    )
     .replace(HEX_SECRET_PATTERN, "[REDACTED_SECRET]")
     .replace(BD_MOBILE_PATTERN, "[REDACTED_PHONE]")
     .replace(INTERNATIONAL_PHONE_PATTERN, "[REDACTED_PHONE]");
@@ -42,6 +44,12 @@ import { redactSensitiveObject } from "../middleware/redact-sensitive.js";
 function redactNestedStrings(value: unknown, depth: number): unknown {
   if (depth > 8) {
     return "[TRUNCATED]";
+  }
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+  if (typeof value === "bigint") {
+    return value.toString();
   }
   if (typeof value === "string") {
     return redactSensitiveText(value, 2000) ?? "";

@@ -3,9 +3,16 @@ import {
   adminAuditRepository,
   type AdminAuditWriteClient,
 } from "../../database/repositories/admin-audit.repository.js";
-import { redactSensitiveObject } from "../middleware/redact-sensitive.js";
+import { AuditPersistenceError } from "../errors/app-error.js";
+import { logger } from "../logging/logger.js";
 import { hashIpAddress } from "../security/crypto.js";
+import {
+  redactSensitiveText,
+  redactSensitiveValue,
+} from "../security/redact-text.js";
 import type { WriteAdminAuditParams } from "./types.js";
+
+const AUDIT_REASON_MAX_LENGTH = 500;
 
 export async function writeAdminAuditLog(
   params: WriteAdminAuditParams,
@@ -13,26 +20,42 @@ export async function writeAdminAuditLog(
 ): Promise<void> {
   const safeBefore =
     params.before !== undefined
-      ? (redactSensitiveObject(params.before) as Prisma.InputJsonValue)
+      ? (redactSensitiveValue(params.before) as Prisma.InputJsonValue)
       : undefined;
   const safeAfter =
     params.after !== undefined
-      ? (redactSensitiveObject(params.after) as Prisma.InputJsonValue)
+      ? (redactSensitiveValue(params.after) as Prisma.InputJsonValue)
       : undefined;
+  const safeReason =
+    redactSensitiveText(params.reason, AUDIT_REASON_MAX_LENGTH) ?? "";
 
-  await adminAuditRepository.createEntry(
-    {
-      adminId: params.adminId,
+  try {
+    await adminAuditRepository.createEntry(
+      {
+        adminId: params.adminId,
+        action: params.action,
+        targetType: params.targetType,
+        targetId: params.targetId,
+        reason: safeReason,
+        requestId: params.requestId,
+        ipHash: hashIpAddress(params.ip),
+        beforeJson: safeBefore,
+        afterJson: safeAfter,
+        result: params.result ?? AuditResult.SUCCESS,
+      },
+      client
+    );
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    logger.error("admin_audit_write_failed", {
       action: params.action,
       targetType: params.targetType,
       targetId: params.targetId,
-      reason: params.reason,
       requestId: params.requestId,
-      ipHash: hashIpAddress(params.ip),
-      beforeJson: safeBefore,
-      afterJson: safeAfter,
-      result: params.result ?? AuditResult.SUCCESS,
-    },
-    client
-  );
+      adminId: params.adminId,
+      errorName: err instanceof Error ? err.name : typeof err,
+      error: redactSensitiveText(errorMessage, 300) ?? "Unknown audit write error",
+    });
+    throw new AuditPersistenceError();
+  }
 }

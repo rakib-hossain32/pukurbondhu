@@ -18,9 +18,11 @@ export class SalesRepository {
       pondId: string;
       cycleId: string;
       harvestId: string;
-      grossAmount: number;
-      netTotal: number;
-      dueAmount: number;
+      grossAmount: string;
+      deductions: string;
+      netTotal: string;
+      receivedAmount: string;
+      dueAmount: string;
       body: CreateSaleInput;
     }
   ) {
@@ -37,9 +39,9 @@ export class SalesRepository {
         weightKg: params.body.weightKg,
         pricePerKg: params.body.pricePerKg,
         grossAmount: params.grossAmount,
-        deductions: params.body.deductions,
+        deductions: params.deductions,
         netTotal: params.netTotal,
-        receivedAmount: params.body.initialReceivedAmount,
+        receivedAmount: params.receivedAmount,
         dueAmount: params.dueAmount,
         saleDate: new Date(params.body.saleDate),
         dueDate: params.body.dueDate ? new Date(params.body.dueDate) : undefined,
@@ -53,7 +55,7 @@ export class SalesRepository {
     params: {
       farmId: string;
       saleId: string;
-      amount: number;
+      amount: string;
       paymentDate: Date;
       method: PaymentMethod;
       referenceNo: string;

@@ -74,16 +74,19 @@ export class AdminSupportRepository {
     });
   }
 
-  createSupportAccessGrant(data: {
-    adminId: string;
-    farmId: string;
-    ticketId: string;
-    reason: string;
-    requestedByAdminId: string;
-    status: SupportAccessGrantStatus;
-    expiresAt: Date;
-  }) {
-    return getPrisma().supportAccessGrant.create({
+  createSupportAccessGrant(
+    data: {
+      adminId: string;
+      farmId: string;
+      ticketId: string;
+      reason: string;
+      requestedByAdminId: string;
+      status: SupportAccessGrantStatus;
+      expiresAt: Date;
+    },
+    client: Pick<Prisma.TransactionClient, "supportAccessGrant"> = getPrisma()
+  ) {
+    return client.supportAccessGrant.create({
       data,
       include: {
         ticket: { select: { id: true, farmId: true, status: true } },
@@ -91,8 +94,12 @@ export class AdminSupportRepository {
     });
   }
 
-  findSupportAccessGrant(farmId: string, grantId: string) {
-    return getPrisma().supportAccessGrant.findFirst({
+  findSupportAccessGrant(
+    farmId: string,
+    grantId: string,
+    client: Pick<Prisma.TransactionClient, "supportAccessGrant"> = getPrisma()
+  ) {
+    return client.supportAccessGrant.findFirst({
       where: { id: grantId, farmId },
       include: {
         ticket: { select: { id: true, farmId: true, status: true } },
@@ -136,9 +143,10 @@ export class AdminSupportRepository {
       approvedByAdminId: string;
       approvalReason: string;
       now: Date;
-    }
+    },
+    client: Pick<Prisma.TransactionClient, "supportAccessGrant"> = getPrisma()
   ) {
-    return getPrisma().supportAccessGrant.updateMany({
+    return client.supportAccessGrant.updateMany({
       where: {
         id: grantId,
         status: "PENDING",
@@ -160,9 +168,10 @@ export class AdminSupportRepository {
       revokedByAdminId: string;
       revocationReason: string;
       now: Date;
-    }
+    },
+    client: Pick<Prisma.TransactionClient, "supportAccessGrant"> = getPrisma()
   ) {
-    return getPrisma().supportAccessGrant.updateMany({
+    return client.supportAccessGrant.updateMany({
       where: {
         id: grantId,
         status: { in: ["PENDING", "APPROVED"] },

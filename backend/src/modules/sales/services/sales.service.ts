@@ -1,4 +1,10 @@
 import { PaymentMethod } from "../../../../generated/prisma/client.js";
+import {
+  formatMinorUnits,
+  minorUnitsToNumber,
+  multiplyDecimalToMinorUnits,
+  parseDecimalToMinorUnits,
+} from "../../../common/domain/money.js";
 import { NotFoundError, ValidationError } from "../../../common/errors/app-error.js";
 import type { AuthenticatedMobileUser } from "../../../types/express.js";
 import type { PaymentSummaryDto, SaleDto } from "../dto/sales.dto.js";
@@ -24,21 +30,37 @@ export class SalesService {
         throw new NotFoundError("আহরণ রেকর্ডটি খুঁজে পাওয়া যায়নি।");
       }
 
-      const grossAmount = Number((body.weightKg * body.pricePerKg).toFixed(2));
-      if (body.deductions > grossAmount) {
+      const grossAmountMinor = multiplyDecimalToMinorUnits(
+        body.weightKg,
+        3,
+        body.pricePerKg,
+        2,
+        2
+      );
+      const deductionsMinor = parseDecimalToMinorUnits(body.deductions, 2);
+      if (deductionsMinor > grossAmountMinor) {
         throw new ValidationError("বাদ দেওয়া টাকা মোট মূল্যের বেশি হতে পারে না।", {
           deductions: "Deductions cannot exceed gross amount",
         });
       }
 
-      const netTotal = Number((grossAmount - body.deductions).toFixed(2));
-      if (body.initialReceivedAmount > netTotal) {
+      const netTotalMinor = grossAmountMinor - deductionsMinor;
+      const receivedMinor = parseDecimalToMinorUnits(
+        body.initialReceivedAmount,
+        2
+      );
+      if (receivedMinor > netTotalMinor) {
         throw new ValidationError("জমা টাকা মোট বিলের বেশি হতে পারে না।", {
           initialReceivedAmount: "Received amount cannot exceed net total",
         });
       }
 
-      const dueAmount = Number((netTotal - body.initialReceivedAmount).toFixed(2));
+      const dueAmountMinor = netTotalMinor - receivedMinor;
+      const grossAmount = formatMinorUnits(grossAmountMinor);
+      const netTotal = formatMinorUnits(netTotalMinor);
+      const dueAmount = formatMinorUnits(dueAmountMinor);
+      const deductions = formatMinorUnits(deductionsMinor);
+      const receivedAmount = formatMinorUnits(receivedMinor);
 
       const sale = await this.repo.createSaleTx(tx, {
         farmId: harvest.farmId,
@@ -46,17 +68,19 @@ export class SalesService {
         cycleId: harvest.cycleId,
         harvestId: harvest.id,
         grossAmount,
+        deductions,
         netTotal,
+        receivedAmount,
         dueAmount,
         body,
       });
 
       let initialPayment = null;
-      if (body.initialReceivedAmount > 0) {
+      if (receivedMinor > 0n) {
         initialPayment = await this.repo.createInitialPaymentTx(tx, {
           farmId: harvest.farmId,
           saleId: sale.id,
-          amount: body.initialReceivedAmount,
+          amount: receivedAmount,
           paymentDate: new Date(body.saleDate),
           method: body.paymentMethod as PaymentMethod,
           referenceNo: body.referenceNo,
@@ -71,9 +95,9 @@ export class SalesService {
         actorUserId: actor.id,
         actorNameBn: actor.displayNameBn,
         nextJson: {
-          netTotal,
-          receivedAmount: body.initialReceivedAmount,
-          dueAmount,
+          netTotal: minorUnitsToNumber(netTotalMinor),
+          receivedAmount: minorUnitsToNumber(receivedMinor),
+          dueAmount: minorUnitsToNumber(dueAmountMinor),
         },
         requestId,
       });

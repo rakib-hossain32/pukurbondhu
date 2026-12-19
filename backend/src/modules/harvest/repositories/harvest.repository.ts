@@ -18,7 +18,7 @@ export class HarvestRepository {
       pondId: string;
       cycleId: string;
       avgWeightG: number;
-      grossTotal: number;
+      grossTotal: string;
       recordedByUserId: string;
       recordedByBn: string;
       body: CreateHarvestInput;

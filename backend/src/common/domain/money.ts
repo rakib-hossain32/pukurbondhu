@@ -38,6 +38,26 @@ export function normalizeDecimalString(
   return formatMinorUnits(parseDecimalToMinorUnits(value, scale), scale);
 }
 
+export function minorUnitsToNumber(minorUnits: bigint, scale = 2): number {
+  return decimalStringToNumber(formatMinorUnits(minorUnits, scale));
+}
+
+export function multiplyDecimalToMinorUnits(
+  left: string | number,
+  leftScale: number,
+  right: string | number,
+  rightScale: number,
+  resultScale = 2
+): bigint {
+  const leftMinor = parseDecimalToMinorUnits(left, leftScale);
+  const rightMinor = parseDecimalToMinorUnits(right, rightScale);
+  const product = leftMinor * rightMinor;
+  return parseDecimalToMinorUnits(
+    formatMinorUnits(product, leftScale + rightScale),
+    resultScale
+  );
+}
+
 export function decimalStringToNumber(value: string): number {
   return Number(value);
 }

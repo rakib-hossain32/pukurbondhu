@@ -22,6 +22,7 @@ export class CultureCyclesService {
     pondId: string,
     body: CreateCycleInput
   ): Promise<CultureCycleDto> {
+    try {
     const cycle = await this.repo.withTransaction(async (tx) => {
       const activeExists = await this.repo.findActiveByPondIdTx(tx, pondId);
       if (activeExists) {
@@ -48,6 +49,14 @@ export class CultureCyclesService {
     });
 
     return toCultureCycleDto(cycle);
+    } catch (error) {
+      if ((error as { code?: unknown }).code === "P2002") {
+        throw new ConflictError(
+          "\u098f\u0987 \u09aa\u09c1\u0995\u09c1\u09b0\u09c7 \u0987\u09a4\u09bf\u09ae\u09a7\u09cd\u09af\u09c7 \u098f\u0995\u099f\u09bf \u09b8\u0995\u09cd\u09b0\u09bf\u09df \u099a\u09be\u09b7 \u099a\u0995\u09cd\u09b0 \u099a\u09b2\u09ae\u09be\u09a8 \u09b0\u09df\u09c7\u099b\u09c7\u0964"
+        );
+      }
+      throw error;
+    }
   }
 
   async closeCycle(cycleId: string): Promise<CultureCycleDto> {

@@ -1,4 +1,8 @@
-import { AdminRoleCode, SpeciesCategory } from "../../generated/prisma/client.js";
+import {
+  AdminRoleCode,
+  ContentLifecycleStatus,
+  SpeciesCategory,
+} from "../../generated/prisma/client.js";
 import type { PrismaClient } from "../../generated/prisma/client.js";
 
 export const ADMIN_PERMISSIONS = [
@@ -48,6 +52,7 @@ export const ADMIN_PERMISSIONS = [
   { code: "platform.staff.read", module: "staff", description: "Read administrative staff accounts and role summaries" },
   { code: "platform.staff.manage", module: "staff", description: "Create, suspend and reactivate administrative staff accounts" },
   { code: "platform.staff.roles.manage", module: "staff", description: "Assign administrative roles within the actor privilege ceiling" },
+  { code: "platform.staff.security_events.read", module: "staff", description: "Read the security event feed for authentication, privilege and governance activity" },
   { code: "platform.audit.read", module: "audit-logs", description: "Read immutable administrative audit metadata" },
   { code: "platform.audit.details.read", module: "audit-logs", description: "Read redacted before/after audit detail payloads" },
   { code: "platform.backup.read", module: "backup", description: "Read backup history and verification metadata" },
@@ -275,6 +280,7 @@ export async function seedRbacAndCatalog(prisma: PrismaClient): Promise<void> {
         referencePhMax: sp.referencePhMax,
         referenceDoMinMgL: sp.referenceDoMinMgL,
         advisoryNotesBn: sp.advisoryNotesBn,
+        lifecycleState: ContentLifecycleStatus.PUBLISHED,
       },
     });
   }

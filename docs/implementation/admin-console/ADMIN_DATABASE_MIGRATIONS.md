@@ -1,6 +1,6 @@
 # PukurBondhu Admin Console — Database & Migrations
 
-**Schema:** `backend/prisma/schema.prisma` (current workspace schema; additive AB-04/AB-05/AB-06/AB-07/AB-09 changes, no duplicate tenant tables)
+**Schema:** `backend/prisma/schema.prisma` (current workspace schema; additive AB-04/AB-05/AB-06/AB-07/AB-08/AB-09 changes, no duplicate tenant tables)
 **Migrations:** `backend/prisma/migrations/`
 
 ## 1. Migration History
@@ -15,8 +15,9 @@
 | `0006_ab07_billing_domain` | Adds subscription currency, billing enums/tables, append-only subscription/payment ledgers, plan catalog seed, and initial subscription events | AB-07; see `AB-07_BILLING_DOMAIN_REPORT.md`; verified by `tests/01` and `tests/12` |
 | `0007_ab06_user_farm_lifecycle` | Adds append-only `platform_verification_records` evidence for user/farm verification, enums, indexes, reviewer FK, CHECK constraints, and immutable trigger | AB-06; no User/Farm columns or new farm status; verified by `tests/01` and `tests/13` |
 | `0008_ab09_support_monitoring_indexes` | Adds additive indexes for support ticket listing, ticket-bound grant revocation, notification/campaign windows, and latest-backup lookup | AB-09; no existing columns, constraints, or data modified; verified by `tests/01`, `tests/13`, and `tests/14` |
+| `0009_ab08_content_governance_notifications` | Adds content lifecycle enums/columns, `content_revisions` (immutable), campaign audience/push fields, and `notification_deliveries` | AB-08; see `AB-08_CONTENT_GOVERNANCE_REPORT.md`; additive with backfill of existing content lifecycle state; verified by `tests/01` and `tests/16` |
 
-Phase 12B added **no new migration**: the admin models already existed in `0001` with all required relations, and `0002` added the integrity guarantees. AB-03 added `0003_ab03_admin_auth_hardening` for session MFA/step-up state and universal role MFA policy. AB-04 added `0004_ab04_platform_rbac` for support-grant lifecycle, actor separation, and expiry/revocation enforcement. AB-05 added additive analytics indexes in `0005_ab05_analytics_indexes`. AB-07 added the platform subscription and billing domain in `0006_ab07_billing_domain`. AB-06 added append-only verification evidence in `0007_ab06_user_farm_lifecycle`. AB-09 added only additive support/monitoring indexes in `0008_ab09_support_monitoring_indexes`; it performs no destructive schema or data changes. `npm run prisma:validate` passes and `tests/01` expects all eight migrations.
+Phase 12B added **no new migration**: the admin models already existed in `0001` with all required relations, and `0002` added the integrity guarantees. AB-03 added `0003_ab03_admin_auth_hardening` for session MFA/step-up state and universal role MFA policy. AB-04 added `0004_ab04_platform_rbac` for support-grant lifecycle, actor separation, and expiry/revocation enforcement. AB-05 added additive analytics indexes in `0005_ab05_analytics_indexes`. AB-07 added the platform subscription and billing domain in `0006_ab07_billing_domain`. AB-06 added append-only verification evidence in `0007_ab06_user_farm_lifecycle`. AB-09 added only additive support/monitoring indexes in `0008_ab09_support_monitoring_indexes`; it performs no destructive schema or data changes. AB-08 added `0009_ab08_content_governance_notifications` (additive; backfills lifecycle state from existing publication flags). **AB-10 added no migration:** staff governance and audit hardening use the existing `admin_accounts`, `admin_roles`, `admin_permissions`, `admin_role_permissions`, `admin_sessions`, and `admin_audit_logs` schema and triggers. `npm run prisma:validate` passes and `tests/01` expects all nine migrations.
 
 Run commands:
 
@@ -34,7 +35,7 @@ Migration `0007_ab06_user_farm_lifecycle` is additive and performs no backfill:
 4. Adds indexes on `(targetType, targetId, createdAt)` and `(decision, createdAt)` and an `onDelete: SetNull` reviewer FK to `admin_accounts`.
 5. Installs `trg_platform_verification_records_immutable` using the existing `pukurbondhu_prevent_audit_mutation()` function from migration 0002; UPDATE and DELETE are rejected.
 
-`targetId` is polymorphic and therefore has no FK to `users` or `farms`; the AB-06 services validate target existence before insertion. No User/Farm column was added and no Farm status was invented. After deploying this migration, run `npm run db:seed` to upsert the 50-permission RBAC catalog and updated role mappings.
+`targetId` is polymorphic and therefore has no FK to `users` or `farms`; the AB-06 services validate target existence before insertion. No User/Farm column was added and no Farm status was invented. After deploying this migration, run `npm run db:seed` to upsert the 51-permission RBAC catalog and updated role mappings.
 
 ## 2. Admin-Specific Models — Purpose & Relationships
 
@@ -43,7 +44,7 @@ No duplicate `User`, `Farm` or `Subscription` tables were created; admin models 
 | Model | Purpose | Key relationships |
 |---|---|---|
 | `AdminRole` | Internal role definitions (`SUPER_ADMIN`, `OPERATIONS_ADMIN`, `SUPPORT_AGENT`, `CONTENT_MANAGER`, `FINANCE_ADMIN`) with `requiresMfa` flag | `RolePermission[]`, `AdminAccount[]` |
-| `AdminPermission` | Granular permission catalogue (50 `platform.*` codes including user/farm lifecycle permissions; legacy `admin.*` rows are deleted by the seed) | `RolePermission[]` |
+| `AdminPermission` | Granular permission catalogue (51 `platform.*` codes including user/farm lifecycle and staff security-event permissions; legacy `admin.*` rows are deleted by the seed) | `RolePermission[]` |
 | `AdminRolePermission` | Join table mapping roles to permissions (seeded/refreshed by `seedRbacAndCatalog`) | `AdminRole`, `AdminPermission` |
 | `AdminAccount` | Internal administrator identity: email, display name, scrypt `passwordHash`, role, lockout fields, status | `role`, `mfa`, `sessions`, `auditLogs`, `assignedTickets`, `supportMessages`, `supportGrants` (targeted) / `requestedSupportGrants` / `approvedSupportGrants` / `revokedSupportGrants`, `updatedSpecies`, `updatedSubscriptions`, `announcements`, `campaigns`, `updatedFlags`, `updatedConfigs`, `reviewedDeletions`, `verificationRecords`, `initiatedBackups` |
 | `AdminMFA` | Per-admin TOTP state: AES-256-GCM encrypted `secretEncrypted`, `isEnabled`, `verifiedAt`, hashed `recoveryCodeHashes[]` | 1–1 `AdminAccount` |
@@ -82,7 +83,47 @@ AB-07 keeps the existing farm-sale `Payment` table isolated and adds platform bi
 
 See `AB-07_BILLING_DOMAIN_REPORT.md` for the full domain model, invariants, migration plan, API contract, and operational requirements.
 
-## 4. AB-09 Support and Monitoring Indexes
+## 4. AB-08 Content Governance and Notification Models
+
+Migration `0009_ab08_content_governance_notifications` is additive and preserves existing content rows:
+
+### 4.1 Enums and existing-table changes
+
+- Adds `ContentLifecycleStatus` (`DRAFT`, `IN_REVIEW`, `APPROVED`, `REJECTED`, `PUBLISHED`, `ARCHIVED`), `ContentEntityType` (`SPECIES`, `ANNOUNCEMENT`), `NotificationChannel` (`IN_APP`, `PUSH`), and `NotificationDeliveryStatus` (`PENDING`, `PROCESSING`, `DELIVERED`, `RETRY_PENDING`, `FAILED`, `DEAD_LETTER`, `NOT_CONFIGURED`).
+- Extends `CampaignStatus` with `PROCESSING` and `PARTIAL_FAILED`.
+- Adds `species.lifecycleState` and `species.version` with a positive-version CHECK and an index on `(lifecycleState, isPublished, status)`. Existing rows are backfilled from legacy `status`/`isPublished` flags.
+- Adds `announcements.lifecycleState` and `announcements.version` with a positive-version CHECK and an index on `(lifecycleState, isPublished)`. Existing rows are backfilled from `isPublished`.
+- Adds campaign audience and push-audit columns to `notification_campaigns`: `audienceCriteriaJson`, `audienceHash`, `audienceCount` (non-negative CHECK), `audiencePreviewedAt`, `pushAttemptedAt`, `pushCompletedAt`, and `pushLastError`, plus an `audienceHash` index.
+
+### 4.2 `content_revisions`
+
+`content_revisions` stores one immutable snapshot per content mutation: `id`, `contentType`, `contentId` (polymorphic UUID), `version`, `action`, `fromState`, `toState`, `snapshotJson`, `changeNote`, `changedByAdminId`, and `createdAt`. The table has:
+
+- A unique index on `(contentType, contentId, version)` and a history lookup index on `(contentType, contentId, createdAt)`.
+- A positive-version CHECK, non-empty action CHECK, and change-note length CHECK.
+- A `changedByAdminId` FK to `admin_accounts` with `ON DELETE SET NULL`.
+- Trigger `trg_content_revisions_immutable` using the existing `pukurbondhu_prevent_audit_mutation()` function; UPDATE and DELETE are rejected.
+
+### 4.3 `notification_deliveries`
+
+`notification_deliveries` is the per-recipient, per-channel delivery ledger for campaigns: `id`, `campaignId`, `userId`, `notificationId`, `channel`, `status`, `attemptCount`, `maxAttempts`, `nextAttemptAt`, `lastAttemptAt`, `deliveredAt`, provider response fields (`provider`, `providerMessageId`, `providerStatusCode`, `providerErrorCode`, `providerResponseJson`), `lastError`, and timestamps. Integrity rules:
+
+- Unique `(campaignId, userId, channel)` and unique `notificationId`.
+- CHECK `attemptCount >= 0`, `maxAttempts >= 1`, and `attemptCount <= maxAttempts`.
+- Indexes on `(campaignId, channel, status)`, `(status, nextAttemptAt)`, and `userId`.
+- `campaignId` FK cascades on campaign deletion; `userId` and `notificationId` FKs use `ON DELETE SET NULL` so delivery history survives user/notification removal.
+
+### 4.4 Migration and deployment notes
+
+1. Take a verified database backup before deployment.
+2. Run `npm run prisma:validate` and `npm run prisma:generate`.
+3. Apply forward-only migration: `npm run prisma:migrate:deploy`.
+4. Run `npm run db:seed` to seed RBAC permissions and default species. The permission catalog remains at 51 permissions; AB-08 adds no new permission code. Seeded species are marked `PUBLISHED`.
+5. Verify `tests/01-database-and-immutability.test.ts` and `tests/16-ab08-content-governance-notifications.test.ts`.
+
+The migration contains no destructive DDL and no secrets. Rollback is by restoring the pre-deployment backup or by shipping a reviewed forward migration; manual deletion of revision/delivery evidence is not an approved rollback procedure.
+
+## 5. AB-09 Support and Monitoring Indexes
 
 Migration `0008_ab09_support_monitoring_indexes` is additive and creates no tables or columns:
 

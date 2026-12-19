@@ -2,11 +2,23 @@ import { Router } from "express";
 import { requireAdminAuth } from "../auth/guards/admin-auth.guard.js";
 import { requireAdminPermission } from "../auth/guards/admin-permission.guard.js";
 import { requireRecentAdminStepUp } from "../auth/guards/admin-step-up.guard.js";
-import { validateBody } from "../../../common/validation/validate.js";
+import {
+  validateBody,
+  validateOptionalBody,
+  validateQuery,
+} from "../../../common/validation/validate.js";
 import { adminContentController } from "./controllers/content.controller.js";
 import {
+  ContentArchiveSchema,
+  ContentNoteSchema,
+  ContentReviewSchema,
   CreateAnnouncementSchema,
   CreateCampaignSchema,
+  DispatchCampaignSchema,
+  ListCampaignDeliveriesQuerySchema,
+  ListContentRevisionsQuerySchema,
+  UpdateAnnouncementSchema,
+  UpdateSpeciesSchema,
   UpsertSpeciesSchema,
 } from "./validations/content.validation.js";
 
@@ -26,6 +38,47 @@ export function createAdminContentRouter(): Router {
     validateBody(UpsertSpeciesSchema),
     adminContentController.upsertSpecies
   );
+  router.patch(
+    "/species/:speciesId",
+    requireAdminPermission("platform.content.manage"),
+    requireRecentAdminStepUp(),
+    validateBody(UpdateSpeciesSchema),
+    adminContentController.updateSpecies
+  );
+  router.post(
+    "/species/:speciesId/submit-review",
+    requireAdminPermission("platform.content.manage"),
+    requireRecentAdminStepUp(),
+    validateOptionalBody(ContentNoteSchema),
+    adminContentController.submitSpeciesReview
+  );
+  router.post(
+    "/species/:speciesId/review",
+    requireAdminPermission("platform.content.manage"),
+    requireRecentAdminStepUp(),
+    validateBody(ContentReviewSchema),
+    adminContentController.reviewSpecies
+  );
+  router.post(
+    "/species/:speciesId/publish",
+    requireAdminPermission("platform.content.manage"),
+    requireRecentAdminStepUp(),
+    validateOptionalBody(ContentNoteSchema),
+    adminContentController.publishSpecies
+  );
+  router.post(
+    "/species/:speciesId/archive",
+    requireAdminPermission("platform.content.manage"),
+    requireRecentAdminStepUp(),
+    validateBody(ContentArchiveSchema),
+    adminContentController.archiveSpecies
+  );
+  router.get(
+    "/species/:speciesId/revisions",
+    requireAdminPermission("platform.content.read"),
+    validateQuery(ListContentRevisionsQuerySchema),
+    adminContentController.listSpeciesRevisions
+  );
 
   router.get(
     "/announcements",
@@ -39,11 +92,57 @@ export function createAdminContentRouter(): Router {
     validateBody(CreateAnnouncementSchema),
     adminContentController.createAnnouncement
   );
+  router.patch(
+    "/announcements/:announcementId",
+    requireAdminPermission("platform.content.manage"),
+    requireRecentAdminStepUp(),
+    validateBody(UpdateAnnouncementSchema),
+    adminContentController.updateAnnouncement
+  );
+  router.post(
+    "/announcements/:announcementId/submit-review",
+    requireAdminPermission("platform.content.manage"),
+    requireRecentAdminStepUp(),
+    validateOptionalBody(ContentNoteSchema),
+    adminContentController.submitAnnouncementReview
+  );
+  router.post(
+    "/announcements/:announcementId/review",
+    requireAdminPermission("platform.content.manage"),
+    requireRecentAdminStepUp(),
+    validateBody(ContentReviewSchema),
+    adminContentController.reviewAnnouncement
+  );
+  router.post(
+    "/announcements/:announcementId/publish",
+    requireAdminPermission("platform.content.manage"),
+    requireRecentAdminStepUp(),
+    validateOptionalBody(ContentNoteSchema),
+    adminContentController.publishAnnouncement
+  );
+  router.post(
+    "/announcements/:announcementId/archive",
+    requireAdminPermission("platform.content.manage"),
+    requireRecentAdminStepUp(),
+    validateBody(ContentArchiveSchema),
+    adminContentController.archiveAnnouncement
+  );
+  router.get(
+    "/announcements/:announcementId/revisions",
+    requireAdminPermission("platform.content.read"),
+    validateQuery(ListContentRevisionsQuerySchema),
+    adminContentController.listAnnouncementRevisions
+  );
 
   router.get(
     "/campaigns",
     requireAdminPermission("platform.content.read"),
     adminContentController.listCampaigns
+  );
+  router.get(
+    "/campaigns/:campaignId",
+    requireAdminPermission("platform.content.read"),
+    adminContentController.getCampaignDetail
   );
   router.post(
     "/campaigns",
@@ -53,10 +152,29 @@ export function createAdminContentRouter(): Router {
     adminContentController.createCampaign
   );
   router.post(
+    "/campaigns/:campaignId/audience-preview",
+    requireAdminPermission("platform.content.manage"),
+    requireRecentAdminStepUp(),
+    adminContentController.previewCampaignAudience
+  );
+  router.post(
     "/campaigns/:campaignId/dispatch",
     requireAdminPermission("platform.notifications.send"),
     requireRecentAdminStepUp(),
+    validateOptionalBody(DispatchCampaignSchema),
     adminContentController.dispatchCampaign
+  );
+  router.get(
+    "/campaigns/:campaignId/deliveries",
+    requireAdminPermission("platform.content.read"),
+    validateQuery(ListCampaignDeliveriesQuerySchema),
+    adminContentController.listCampaignDeliveries
+  );
+  router.post(
+    "/campaigns/:campaignId/retry-push",
+    requireAdminPermission("platform.notifications.send"),
+    requireRecentAdminStepUp(),
+    adminContentController.retryCampaignPush
   );
 
   return router;

@@ -1,7 +1,16 @@
-import type { BackupStatus } from "../../../../../generated/prisma/client.js";
+import type {
+  BackupStatus,
+  Prisma,
+} from "../../../../../generated/prisma/client.js";
 import { getPrisma } from "../../../../database/prisma-client.js";
 
 export class AdminBackupRepository {
+  withTransaction<T>(
+    fn: (tx: Prisma.TransactionClient) => Promise<T>
+  ): Promise<T> {
+    return getPrisma().$transaction(fn);
+  }
+
   findLatest() {
     return getPrisma().backupRecord.findFirst({
       orderBy: { createdAt: "desc" },
@@ -45,6 +54,20 @@ export class AdminBackupRepository {
     completedAt: Date;
   }) {
     return getPrisma().backupRecord.create({ data });
+  }
+
+  createRecordTx(
+    tx: Prisma.TransactionClient,
+    data: {
+      backupType: string;
+      provider: string;
+      status: BackupStatus;
+      initiatedByAdminId: string;
+      notes: string;
+      completedAt: Date;
+    }
+  ) {
+    return tx.backupRecord.create({ data });
   }
 }
 

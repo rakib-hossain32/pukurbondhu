@@ -1,5 +1,9 @@
 import { InventoryMovementType } from "../../../../generated/prisma/client.js";
 import {
+  formatMinorUnits,
+  multiplyDecimalToMinorUnits,
+} from "../../../common/domain/money.js";
+import {
   ConflictError,
   InsufficientStockError,
   NotFoundError,
@@ -61,7 +65,14 @@ export class InventoryService {
     actor: AuthenticatedMobileUser,
     body: FeedPurchaseInput
   ): Promise<{ purchase: FeedPurchaseDto; movement: InventoryMovementDto }> {
-    const totalCost = Number((body.quantityKg * body.unitCost).toFixed(2));
+    const totalCostMinor = multiplyDecimalToMinorUnits(
+      body.quantityKg,
+      3,
+      body.unitCost,
+      2,
+      2
+    );
+    const totalCost = formatMinorUnits(totalCostMinor);
 
     const result = await this.repo.withTransaction(async (tx) => {
       const product = await this.repo.findFeedProductInFarmTx(

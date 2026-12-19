@@ -16,6 +16,7 @@ export class PaymentsRepository {
     params: {
       farmId: string;
       saleId: string;
+      amount: string;
       recordedByUserId: string;
       recordedByBn: string;
       body: RecordPaymentInput;
@@ -25,7 +26,7 @@ export class PaymentsRepository {
       data: {
         farmId: params.farmId,
         saleId: params.saleId,
-        amount: params.body.amount,
+        amount: params.amount,
         paymentDate: new Date(params.body.paymentDate),
         method: params.body.method as PaymentMethod,
         referenceNo: params.body.referenceNo,
@@ -41,9 +42,9 @@ export class PaymentsRepository {
     params: {
       saleId: string;
       expectedVersion: number;
-      paymentAmount: number;
-      nextReceived: number;
-      nextDue: number;
+      paymentAmount: string;
+      nextReceived: string;
+      nextDue: string;
     }
   ) {
     const res = await tx.sale.updateMany({

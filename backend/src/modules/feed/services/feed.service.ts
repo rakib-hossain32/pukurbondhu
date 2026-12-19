@@ -1,5 +1,10 @@
 import type { Prisma } from "../../../../generated/prisma/client.js";
 import {
+  formatMinorUnits,
+  minorUnitsToNumber,
+  multiplyDecimalToMinorUnits,
+} from "../../../common/domain/money.js";
+import {
   ConflictError,
   ForbiddenError,
   InsufficientStockError,
@@ -100,9 +105,14 @@ export class FeedService {
       );
     }
 
-    const costSnapshot = Number(
-      (params.body.quantity * Number(feedProduct.pricePerKg)).toFixed(2)
+    const costSnapshotMinor = multiplyDecimalToMinorUnits(
+      params.body.quantity,
+      3,
+      feedProduct.pricePerKg.toString(),
+      2,
+      2
     );
+    const costSnapshot = formatMinorUnits(costSnapshotMinor);
 
     const feedLog = await this.repo.createFeedLogTx(tx, {
       farmId: cycle.farmId,
@@ -141,7 +151,7 @@ export class FeedService {
       actorNameBn: params.actor.displayNameBn,
       feedProductId: feedProduct.id,
       quantityKg: params.body.quantity,
-      costSnapshot,
+      costSnapshot: minorUnitsToNumber(costSnapshotMinor),
       requestId: params.requestId,
     });
 

@@ -4,6 +4,10 @@ import {
   normalizeWeightToGrams,
 } from "../../../common/domain/calculations.js";
 import {
+  formatMinorUnits,
+  multiplyDecimalToMinorUnits,
+} from "../../../common/domain/money.js";
+import {
   ForbiddenError,
   NotFoundError,
   ValidationError,
@@ -43,7 +47,14 @@ export class StockingService {
       body.fingerlingCount,
       avgWeightG
     );
-    const totalCost = Number((body.fingerlingCount * body.unitPrice).toFixed(2));
+    const totalCostMinor = multiplyDecimalToMinorUnits(
+      body.fingerlingCount,
+      0,
+      body.unitPrice,
+      2,
+      2
+    );
+    const totalCost = formatMinorUnits(totalCostMinor);
 
     const stocking = await this.repo.createStockingEvent({
       farmId: cycle.farmId,

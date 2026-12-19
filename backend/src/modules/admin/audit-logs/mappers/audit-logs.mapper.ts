@@ -1,5 +1,11 @@
 import type { AdminAuditLog } from "../../../../../generated/prisma/client.js";
+import {
+  redactSensitiveText,
+  redactSensitiveValue,
+} from "../../../../common/security/redact-text.js";
 import type { AdminAuditLogDto } from "../dto/audit-logs.dto.js";
+
+const AUDIT_REASON_MAX_LENGTH = 500;
 
 export function toAdminAuditLogDto(
   record: AdminAuditLog & {
@@ -18,13 +24,13 @@ export function toAdminAuditLogDto(
     action: record.action,
     targetType: record.targetType,
     targetId: record.targetId,
-    reason: record.reason,
+    reason: redactSensitiveText(record.reason, AUDIT_REASON_MAX_LENGTH) ?? "",
     requestId: record.requestId,
     ipHash: record.ipHash,
     ...(includeDetails
       ? {
-          beforeJson: record.beforeJson,
-          afterJson: record.afterJson,
+          beforeJson: redactSensitiveValue(record.beforeJson ?? null),
+          afterJson: redactSensitiveValue(record.afterJson ?? null),
         }
       : {}),
     result: record.result,

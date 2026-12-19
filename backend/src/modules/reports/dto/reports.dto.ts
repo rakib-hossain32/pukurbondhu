@@ -11,7 +11,7 @@ export interface CycleSummaryResponseDto {
 }
 
 export interface FinancialSummaryResponseDto {
-  currency: "BDT";
+  currency: string;
   totalRevenue: number;
   cashReceived: number;
   totalReceivable: number;

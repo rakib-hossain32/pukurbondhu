@@ -302,34 +302,42 @@ export class AdminFarmsService {
     const expiresAt = new Date(
       now.getTime() + body.durationMinutes * 60 * 1000
     );
-    const grant = await this.supportRepo.createSupportAccessGrant({
-      adminId: body.targetAdminId,
-      farmId,
-      ticketId: body.ticketId,
-      reason: body.reason,
-      requestedByAdminId: actor.id,
-      status: "PENDING",
-      expiresAt,
-    });
+    return this.supportRepo.withTransaction(async (tx) => {
+      const grant = await this.supportRepo.createSupportAccessGrant(
+        {
+          adminId: body.targetAdminId,
+          farmId,
+          ticketId: body.ticketId,
+          reason: body.reason,
+          requestedByAdminId: actor.id,
+          status: "PENDING",
+          expiresAt,
+        },
+        tx
+      );
 
-    await writeAdminAuditLog({
-      adminId: actor.id,
-      action: "SUPPORT_ACCESS_REQUESTED",
-      targetType: "farm",
-      targetId: farmId,
-      reason: body.reason,
-      requestId: context.requestId,
-      ip: context.ip,
-      after: {
-        grantId: grant.id,
-        targetAdminId: body.targetAdminId,
-        ticketId: body.ticketId,
-        status: grant.status,
-        expiresAt: expiresAt.toISOString(),
-      },
-    });
+      await writeAdminAuditLog(
+        {
+          adminId: actor.id,
+          action: "SUPPORT_ACCESS_REQUESTED",
+          targetType: "farm",
+          targetId: farmId,
+          reason: body.reason,
+          requestId: context.requestId,
+          ip: context.ip,
+          after: {
+            grantId: grant.id,
+            targetAdminId: body.targetAdminId,
+            ticketId: body.ticketId,
+            status: grant.status,
+            expiresAt: expiresAt.toISOString(),
+          },
+        },
+        tx
+      );
 
-    return grant;
+      return grant;
+    });
   }
 
   async approveSupportAccess(
@@ -399,44 +407,56 @@ export class AdminFarmsService {
       );
     }
 
-    const updated = await this.supportRepo.approveSupportAccessGrant(grantId, {
-      approvedByAdminId: actor.id,
-      approvalReason: body.reason,
-      now,
-    });
-    if (updated.count !== 1) {
-      throw new ConflictError(
-        "Support access grant changed before approval could be recorded."
-      );
-    }
-
-    const approved = await this.supportRepo.findSupportAccessGrant(
-      farmId,
-      grantId
-    );
-    if (!approved) {
-      throw new NotFoundError("Support access grant not found after approval.");
-    }
-
-    await writeAdminAuditLog({
-      adminId: actor.id,
-      action: "SUPPORT_ACCESS_APPROVED",
-      targetType: "farm",
-      targetId: farmId,
-      reason: body.reason,
-      requestId: context.requestId,
-      ip: context.ip,
-      after: {
+    return this.supportRepo.withTransaction(async (tx) => {
+      const updated = await this.supportRepo.approveSupportAccessGrant(
         grantId,
-        targetAdminId: approved.adminId,
-        requestedByAdminId: approved.requestedByAdminId,
-        ticketId: approved.ticketId,
-        status: approved.status,
-        expiresAt: approved.expiresAt.toISOString(),
-      },
-    });
+        {
+          approvedByAdminId: actor.id,
+          approvalReason: body.reason,
+          now,
+        },
+        tx
+      );
+      if (updated.count !== 1) {
+        throw new ConflictError(
+          "Support access grant changed before approval could be recorded."
+        );
+      }
 
-    return approved;
+      const approved = await this.supportRepo.findSupportAccessGrant(
+        farmId,
+        grantId,
+        tx
+      );
+      if (!approved) {
+        throw new NotFoundError(
+          "Support access grant not found after approval."
+        );
+      }
+
+      await writeAdminAuditLog(
+        {
+          adminId: actor.id,
+          action: "SUPPORT_ACCESS_APPROVED",
+          targetType: "farm",
+          targetId: farmId,
+          reason: body.reason,
+          requestId: context.requestId,
+          ip: context.ip,
+          after: {
+            grantId,
+            targetAdminId: approved.adminId,
+            requestedByAdminId: approved.requestedByAdminId,
+            ticketId: approved.ticketId,
+            status: approved.status,
+            expiresAt: approved.expiresAt.toISOString(),
+          },
+        },
+        tx
+      );
+
+      return approved;
+    });
   }
 
   async revokeSupportAccess(
@@ -462,43 +482,55 @@ export class AdminFarmsService {
     }
 
     const now = new Date();
-    const revoked = await this.supportRepo.revokeSupportAccessGrant(grantId, {
-      revokedByAdminId: actor.id,
-      revocationReason: body.reason,
-      now,
-    });
-    if (revoked.count !== 1) {
-      throw new ConflictError(
-        "Support access grant changed before revocation could be recorded."
-      );
-    }
-
-    const updated = await this.supportRepo.findSupportAccessGrant(
-      farmId,
-      grantId
-    );
-    if (!updated) {
-      throw new NotFoundError("Support access grant not found after revocation.");
-    }
-
-    await writeAdminAuditLog({
-      adminId: actor.id,
-      action: "SUPPORT_ACCESS_REVOKED",
-      targetType: "farm",
-      targetId: farmId,
-      reason: body.reason,
-      requestId: context.requestId,
-      ip: context.ip,
-      before: { status: existing.status },
-      after: {
+    return this.supportRepo.withTransaction(async (tx) => {
+      const revoked = await this.supportRepo.revokeSupportAccessGrant(
         grantId,
-        targetAdminId: updated.adminId,
-        status: updated.status,
-        revokedByAdminId: actor.id,
-      },
-    });
+        {
+          revokedByAdminId: actor.id,
+          revocationReason: body.reason,
+          now,
+        },
+        tx
+      );
+      if (revoked.count !== 1) {
+        throw new ConflictError(
+          "Support access grant changed before revocation could be recorded."
+        );
+      }
 
-    return updated;
+      const updated = await this.supportRepo.findSupportAccessGrant(
+        farmId,
+        grantId,
+        tx
+      );
+      if (!updated) {
+        throw new NotFoundError(
+          "Support access grant not found after revocation."
+        );
+      }
+
+      await writeAdminAuditLog(
+        {
+          adminId: actor.id,
+          action: "SUPPORT_ACCESS_REVOKED",
+          targetType: "farm",
+          targetId: farmId,
+          reason: body.reason,
+          requestId: context.requestId,
+          ip: context.ip,
+          before: { status: existing.status },
+          after: {
+            grantId,
+            targetAdminId: updated.adminId,
+            status: updated.status,
+            revokedByAdminId: actor.id,
+          },
+        },
+        tx
+      );
+
+      return updated;
+    });
   }
 
   async listSupportAccessGrants(farmId: string) {

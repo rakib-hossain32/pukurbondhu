@@ -1,4 +1,4 @@
-# PukurBondhu Admin Console - API Contract (AB-09 current)
+# PukurBondhu Admin Console - API Contract (AB-10 + AB-08 current)
 
 **Last updated:** 2026-12-19
 **Base URL:** `http://<host>:4000/api/v1/admin`
@@ -15,7 +15,7 @@
 - **Authorization:** all permissions are loaded from PostgreSQL role-permission rows on every request. Client-supplied roles, permissions, or headers are never trusted.
 - **Step-up:** routes marked `step-up` require `POST /auth/step-up` within the last 10 minutes (`stepUpVerifiedAt` in `/auth/me`).
 - **Money:** legacy display fields remain numbers where published (`activeMrrBdt`); canonical analytics and all billing endpoints expose exact 2-decimal strings.
-- **Idempotency:** billing and subscription mutations accept an optional `Idempotency-Key`; the same key and payload replays the stored response, while the same key with a different payload returns `409 CONFLICT`.
+- **Idempotency:** billing, subscription, and campaign-dispatch mutations accept an optional `Idempotency-Key`; the same key and payload replays the stored response, while the same key with a different payload returns `409 CONFLICT`.
 
 ## 2. Authentication (`/auth`)
 
@@ -101,15 +101,39 @@ AB-06 lifecycle notes:
 
 ## 7. Content (`/content`)
 
-| Method and path | Permission | Body / action | Response |
+Base path: `/api/v1/admin/content`. All routes require admin authentication and server-loaded `platform.*` permissions. Every mutation requires recent step-up authentication. Deliveries and mutations are audited; content mutations also write immutable revision rows in the same transaction.
+
+| Method and path | Permission | Body / query | Success response and rules |
 |---|---|---|---|
-| `GET /content/species` | `platform.content.read` | - | `{ species }` |
-| `POST /content/species` | `platform.content.manage` + step-up | `{ code, nameBn, nameEn, scientificName, category, referencePhMin?, referencePhMax?, referenceDoMinMgL?, advisoryNotesBn?, advisorySource, isPublished }` | 201 `{ species }` (upsert by code) |
-| `GET /content/announcements` | `platform.content.read` | - | `{ announcements }` (latest 50) |
-| `POST /content/announcements` | `platform.content.manage` + step-up | `{ titleBn, titleEn, bodyBn, bodyEn, category?, audienceRole?, isPublished? }` | 201 `{ announcement }` |
-| `GET /content/campaigns` | `platform.content.read` | - | `{ campaigns }` (latest 50) |
-| `POST /content/campaigns` | `platform.content.manage` + step-up | `{ titleBn, titleEn, bodyBn, bodyEn, targetRole?, targetDistrict?, targetPlan? }` | 201 `{ campaign }` |
-| `POST /content/campaigns/:campaignId/dispatch` | `platform.notifications.send` + step-up | - | 200 `{ campaign }`; atomic claim from `DRAFT`/`SCHEDULED`; repeat returns 409; audience filters role/district/plan with no 500-recipient cap |
+| `GET /content/species` | `platform.content.read` | - | 200 `{ species }`; includes `lifecycleState` and `version` |
+| `POST /content/species` | `platform.content.manage` + step-up | `{ code, nameBn, nameEn, scientificName, category, referencePhMin?, referencePhMax?, referenceDoMinMgL?, advisoryNotesBn?, advisorySource, isPublished, changeNote? }` | 201 `{ species }`; upsert by normalized code; existing `PUBLISHED`/archived content is rejected with 409. `isPublished=true` retains the legacy direct-publish compatibility path with revision and audit records |
+| `PATCH /content/species/:speciesId` | `platform.content.manage` + step-up | Mutable species fields, `expectedVersion?`, `changeNote?` | 200 `{ species }`; only `DRAFT`/`REJECTED` content may be edited; optimistic version check; pH min must not exceed max |
+| `POST /content/species/:speciesId/submit-review` | `platform.content.manage` + step-up | `{ note? }` | 200 `{ species }`; `DRAFT`/`REJECTED` -> `IN_REVIEW` |
+| `POST /content/species/:speciesId/review` | `platform.content.manage` + step-up | `{ decision: "APPROVE" \| "REJECT", note? }` | 200 `{ species }`; `IN_REVIEW` -> `APPROVED`/`REJECTED`; rejection requires a note |
+| `POST /content/species/:speciesId/publish` | `platform.content.manage` + step-up | `{ note? }` | 200 `{ species }`; `APPROVED` -> `PUBLISHED`; sets `isPublished=true` |
+| `POST /content/species/:speciesId/archive` | `platform.content.manage` + step-up | `{ reason (3-400) }` | 200 `{ species }`; `PUBLISHED` -> `ARCHIVED`; clears publication and sets entity status `ARCHIVED` |
+| `GET /content/species/:speciesId/revisions` | `platform.content.read` | Query: `limit` (1-100, default 50) | 200 `{ revisions }`; newest version first; immutable snapshots |
+| `GET /content/announcements` | `platform.content.read` | - | 200 `{ announcements }`; latest 50 with lifecycle and version |
+| `POST /content/announcements` | `platform.content.manage` + step-up | `{ titleBn, titleEn, bodyBn, bodyEn, category?, audienceRole?, isPublished? (default false), expiresAt? }` | 201 `{ announcement }`; creates `DRAFT` or, with legacy `isPublished=true`, `PUBLISHED`; expiry must be in the future |
+| `PATCH /content/announcements/:announcementId` | `platform.content.manage` + step-up | Editable fields, `expiresAt? (ISO/null)`, `expectedVersion?`, `changeNote?` | 200 `{ announcement }`; only `DRAFT`/`REJECTED` content may be edited; expiry must be in the future |
+| `POST /content/announcements/:announcementId/submit-review` | `platform.content.manage` + step-up | `{ note? }` | 200 `{ announcement }`; `DRAFT`/`REJECTED` -> `IN_REVIEW` |
+| `POST /content/announcements/:announcementId/review` | `platform.content.manage` + step-up | `{ decision: "APPROVE" \| "REJECT", note? }` | 200 `{ announcement }`; rejection requires a note |
+| `POST /content/announcements/:announcementId/publish` | `platform.content.manage` + step-up | `{ note? }` | 200 `{ announcement }`; `APPROVED` -> `PUBLISHED`; expired announcements return 409 |
+| `POST /content/announcements/:announcementId/archive` | `platform.content.manage` + step-up | `{ reason (3-400) }` | 200 `{ announcement }`; `PUBLISHED` -> `ARCHIVED`; clears publication |
+| `GET /content/announcements/:announcementId/revisions` | `platform.content.read` | Query: `limit` (1-100, default 50) | 200 `{ revisions }`; immutable snapshots |
+| `GET /content/campaigns` | `platform.content.read` | - | 200 `{ campaigns }`; latest 50 with persisted audience criteria, count, hash, and push status |
+| `GET /content/campaigns/:campaignId` | `platform.content.read` | - | 200 `{ campaign, deliverySummary, pushProvider }`; delivery counts grouped by channel and status |
+| `POST /content/campaigns` | `platform.content.manage` + step-up | `{ titleBn, titleEn, bodyBn, bodyEn, targetRole? (default ALL), targetDistrict?, targetPlan? }` | 201 `{ campaign }`; criteria strings are length-validated and normalized; an unknown role or plan matches no user and produces a zero-recipient audience (never widens to all users) |
+| `POST /content/campaigns/:campaignId/audience-preview` | `platform.content.manage` + step-up | - | 200 `{ preview: { campaignId, criteria, recipientCount, breakdownByRole, audienceHash, generatedAt, pushProvider } }`; stores count/hash/timestamp and audits |
+| `POST /content/campaigns/:campaignId/dispatch` | `platform.notifications.send` + step-up | `{ expectedAudienceHash? }`; optional `Idempotency-Key` header | 200 `{ campaign, replayed }`; rejects stale preview hash or mismatched expected hash with 409; atomic claim from `DRAFT`/`SCHEDULED`; creates in-app notifications and delivery ledger rows in one transaction; no 500-recipient cap |
+| `GET /content/campaigns/:campaignId/deliveries` | `platform.content.read` | Query: `channel` (`IN_APP`/`PUSH`), `status`, `page`, `pageSize` (1-100) | 200 `{ deliveries, total, page, pageSize }`; `userId` is `null` unless caller also holds `platform.users.read`; `recipientRef` is a one-way reference; provider errors are redacted |
+| `POST /content/campaigns/:campaignId/retry-push` | `platform.notifications.send` + step-up | - | 200 `{ campaign, requeuedCount }`; requeues `FAILED`/`DEAD_LETTER`/`NOT_CONFIGURED` push rows only when a verified push provider is available; current FCM integration returns 409 `PUSH_PROVIDER_NOT_CONFIGURED` |
+
+Content lifecycle states are `DRAFT`, `IN_REVIEW`, `APPROVED`, `REJECTED`, `PUBLISHED`, and `ARCHIVED`. Allowed transitions are `DRAFT|REJECTED -> IN_REVIEW`, `IN_REVIEW -> APPROVED|REJECTED`, `APPROVED -> PUBLISHED`, and `PUBLISHED -> ARCHIVED`. Every transition increments `version` and appends an immutable `content_revisions` row plus a transactional `admin_audit_logs` row.
+
+Campaign audience selection is explicit and criteria-preserving: only `ACTIVE` users are eligible; district/plan filters require an `ACTIVE` farm owned by the user or an `ACTIVE` accepted membership; plan filters require an `ACTIVE` or `TRIALING` subscription with the requested plan. Duplicate users are collapsed. The audience hash is SHA-256 over version 1, normalized criteria, and sorted user IDs.
+
+Delivery ledger states are `PENDING`, `PROCESSING`, `DELIVERED`, `RETRY_PENDING`, `FAILED`, `DEAD_LETTER`, and `NOT_CONFIGURED`. Retryable failures use bounded exponential backoff (5 attempts by default; 60s base, 3600s cap; provider `Retry-After` respected up to the cap). A campaign is `SENT` only when all delivery outcomes are successful (or there are zero recipients with `pushStatus=NOT_APPLICABLE`). When FCM is unavailable, in-app notifications are delivered but the campaign remains `PARTIAL_NOT_CONFIGURED`; presence of FCM environment variables never marks push delivery or the campaign `SENT`.
 
 ## 8. Support (`/support`)
 
@@ -229,17 +253,27 @@ Health probes are mounted under `/api/v1` before the general API rate limiter so
 | Method and path | Permission | Body | Response |
 |---|---|---|---|
 | `GET /staff` | `platform.staff.read` | - | `{ staff }` (no hashes, MFA secrets, or recovery codes) |
+| `GET /staff/permissions` | `platform.staff.read` | - | `{ permissions: [{ code, module, description }] }` (51 seeded `platform.*` codes) |
 | `GET /staff/roles` | `platform.staff.read` | - | `{ roles: [{ code, name, description, requiresMfa, permissions[] }] }` |
-| `POST /staff` | `platform.staff.manage` + step-up | `{ email, displayName, password (>=12), roleCode, reason }` | 201 `{ adminAccount }`; only SUPER_ADMIN may create SUPER_ADMIN; actor permission ceiling enforced |
-| `PATCH /staff/:adminId/role` | `platform.staff.roles.manage` + step-up | `{ roleCode, reason }` | `{ adminAccount }`; ceiling/SUPER_ADMIN guards; revokes target sessions |
-| `PATCH /staff/:adminId/status` | `platform.staff.manage` + step-up | `{ status: ACTIVE\|SUSPENDED, reason }` | `{ adminAccount }`; self-suspension blocked; SUPER_ADMIN protection; suspension revokes sessions |
+| `GET /staff/security-events` | `platform.staff.security_events.read` | Query: `action`, `result`, `adminId` (UUID), `targetType`, `targetId`, `requestId`, `reason`, `from`, `to`, `page`, `pageSize` (1-100) | `{ events, total, page, pageSize }`; `action` must be in the security-event allow-list; `beforeJson`/`afterJson` only with `platform.audit.details.read` |
+| `GET /staff/:adminId` | `platform.staff.read` | - | `{ adminAccount: StaffAccountDetailDto }`; safe fields plus role permissions and `activeSessionCount`; no credential fields; `422` non-UUID, `404` missing |
+| `POST /staff` | `platform.staff.manage` + step-up | `{ email, displayName, password (>=12), roleCode, reason }` | 201 `{ adminAccount }`; only SUPER_ADMIN may create SUPER_ADMIN; actor permission ceiling enforced; audit in same transaction |
+| `PATCH /staff/roles/:roleCode/permissions` | `platform.staff.roles.manage` + step-up | `{ permissionCodes[], reason }` | `{ role }`; replaces role permissions; unknown codes `422`; actor ceiling; cannot edit own role; `SUPER_ADMIN` role protected; revokes sessions for role members; audit in same transaction |
+| `PATCH /staff/:adminId/role` | `platform.staff.roles.manage` + step-up | `{ roleCode, reason }` | `{ adminAccount }`; self-role change blocked (`SELF_PRIVILEGE_CHANGE_FORBIDDEN`); ceiling/SUPER_ADMIN guards; last active `SUPER_ADMIN` protected (`409 LAST_SUPER_ADMIN_PROTECTED`); revokes target sessions; audit in same transaction |
+| `PATCH /staff/:adminId/status` | `platform.staff.manage` + step-up | `{ status: ACTIVE\|SUSPENDED, reason }` | `{ adminAccount }`; self-suspension blocked (`SELF_SUSPENSION_FORBIDDEN`); SUPER_ADMIN and last active `SUPER_ADMIN` protection; suspension revokes sessions; restoration clears lockout/failed-login state; audit in same transaction |
+
+Staff list/detail projections never expose `passwordHash`, MFA secrets, or recovery-code hashes. Governance errors: `403 ADMIN_ROLE_PRIVILEGE_CEILING`, `403 SUPER_ADMIN_PROTECTED`, `403 SUPER_ADMIN_ROLE_PROTECTED`, `403 SELF_PRIVILEGE_CHANGE_FORBIDDEN`, `403 SELF_SUSPENSION_FORBIDDEN`, `409 LAST_SUPER_ADMIN_PROTECTED`, `500 AUDIT_WRITE_FAILED` (business mutation rolled back).
 
 ## 12. Audit Logs (`/audit-logs`)
 
-- `GET /audit-logs?action=&targetType=&result=SUCCESS|DENIED|FAILURE&page=1&pageSize=25` (pageSize max 100) requires `platform.audit.read`; returns `{ logs, total, page, pageSize }`.
+- `GET /audit-logs` requires `platform.audit.read`; returns `{ logs, total, page, pageSize }` ordered `createdAt DESC, id DESC`.
+- Query filters: `action` (contains, case-insensitive), `targetType` (exact), `targetId` (exact), `adminId` (UUID), `requestId` (exact), `reason` (contains, case-insensitive), `result` (`SUCCESS|DENIED|FAILURE`), `from`/`to` (ISO-8601 datetime range, `from <= to` enforced), `page` (default 1), `pageSize` (1-100, default 25).
 - `AdminAuditLogDto`: `{ id, adminId, action, targetType, targetId, reason, requestId, ipHash, result, createdAt, admin: { id, displayName, role: { code } } | null }`.
 - `beforeJson` and `afterJson` are included only when the caller also has `platform.audit.details.read`.
+- `reason` and `beforeJson`/`afterJson` are redacted at write time and again at read time (sensitive keys -> `[REDACTED]`, phone fields masked, e-mail/token/secret/phone text patterns redacted, reason bounded to 500 chars). `ipHash` is a 32-char HMAC; raw IPs are never stored.
+- High-risk mutations write their audit row in the same transaction; audit persistence failure returns `500 AUDIT_WRITE_FAILED` and rolls the mutation back.
 - No update/delete endpoints exist; DB triggers reject mutation at the engine level.
+- **Limitation:** DB triggers prevent ordinary `UPDATE`/`DELETE`, but this is not WORM storage and there is no hash chain, signed checkpoint, or external immutable sink. See `AB-10_STAFF_GOVERNANCE_AND_AUDIT_REPORT.md` section 7.
 
 ## 13. Backup (`/backup`)
 
@@ -333,3 +367,13 @@ AB-09 hardens support operations and operational monitoring without changing exi
 - Monitoring distinguishes healthy, degraded, and database-unavailable states; marks unavailable sections explicitly; uses database-side aggregation and bounded windows; reports background jobs as `NOT_CONFIGURED`; treats integration health as configuration-only; and never fabricates queue or provider signals.
 - Backup status requires verifiable evidence before reporting `VERIFIED`; the trigger is explicitly record-only and never reports a cloud backup as completed.
 - Health probes add liveness and database-backed readiness semantics while preserving `GET /api/v1/health` unchanged.
+
+## 17. AB-10 Staff Governance and Audit Changes
+
+AB-10 hardens staff governance and audit logging without changing existing mobile API contracts:
+
+- `/staff` adds staff detail, permission catalog, role-permission governance, and the security-event feed; all mutations require recent step-up and enforce actor ceilings, self-change denial, `SUPER_ADMIN` protection, last-active-`SUPER_ADMIN` protection, and transactional session revocation.
+- `platform.staff.security_events.read` is the 51st seeded permission; only `SUPER_ADMIN` holds it by default.
+- Staff, role-permission, configuration, backup-trigger, content, and support-grant mutations write audit rows in the same database transaction; audit failure returns `500 AUDIT_WRITE_FAILED` and rolls the mutation back.
+- Audit payloads and reasons are redacted at write time and read time; audit search adds `targetId`, `adminId`, `requestId`, `reason`, `from`, and `to` filters with `from <= to` validation.
+- DB triggers block `UPDATE`/`DELETE` on audit tables, but this is not WORM or hash-chained tamper evidence; see `AB-10_STAFF_GOVERNANCE_AND_AUDIT_REPORT.md` section 7.

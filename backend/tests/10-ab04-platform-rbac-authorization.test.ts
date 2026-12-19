@@ -149,8 +149,8 @@ describe("AB-04 Platform RBAC and authorization architecture", () => {
 
   it("seeds a granular platform permission catalog and deny-by-default role mappings", async () => {
     const catalogCodes = ADMIN_PERMISSIONS.map((permission) => permission.code);
-    expect(catalogCodes).toHaveLength(50);
-    expect(new Set(catalogCodes).size).toBe(50);
+    expect(catalogCodes).toHaveLength(51);
+    expect(new Set(catalogCodes).size).toBe(51);
     expect(catalogCodes.every((code) => code.startsWith("platform."))).toBe(true);
     expect(catalogCodes.some((code) => code.startsWith("admin."))).toBe(false);
 

@@ -2,10 +2,17 @@ import { Router } from "express";
 import { requireAdminAuth } from "../auth/guards/admin-auth.guard.js";
 import { requireAdminPermission } from "../auth/guards/admin-permission.guard.js";
 import { requireRecentAdminStepUp } from "../auth/guards/admin-step-up.guard.js";
-import { validateBody } from "../../../common/validation/validate.js";
+import {
+  validateBody,
+  validateParams,
+  validateQuery,
+} from "../../../common/validation/validate.js";
 import { adminStaffController } from "./controllers/staff.controller.js";
 import {
   CreateStaffSchema,
+  ListSecurityEventsQuerySchema,
+  RoleCodeParamsSchema,
+  UpdateRolePermissionsSchema,
   UpdateStaffRoleSchema,
   UpdateStaffStatusSchema,
 } from "./validations/staff.validation.js";
@@ -21,10 +28,32 @@ export function createAdminStaffRouter(): Router {
   );
 
   router.get(
+    "/permissions",
+    requireAdminAuth,
+    requireAdminPermission("platform.staff.read"),
+    adminStaffController.listPermissions
+  );
+
+  router.get(
     "/roles",
     requireAdminAuth,
     requireAdminPermission("platform.staff.read"),
     adminStaffController.listRoles
+  );
+
+  router.get(
+    "/security-events",
+    requireAdminAuth,
+    requireAdminPermission("platform.staff.security_events.read"),
+    validateQuery(ListSecurityEventsQuerySchema),
+    adminStaffController.listSecurityEvents
+  );
+
+  router.get(
+    "/:adminId",
+    requireAdminAuth,
+    requireAdminPermission("platform.staff.read"),
+    adminStaffController.detail
   );
 
   router.post(
@@ -34,6 +63,16 @@ export function createAdminStaffRouter(): Router {
     requireRecentAdminStepUp(),
     validateBody(CreateStaffSchema),
     adminStaffController.create
+  );
+
+  router.patch(
+    "/roles/:roleCode/permissions",
+    requireAdminAuth,
+    requireAdminPermission("platform.staff.roles.manage"),
+    requireRecentAdminStepUp(),
+    validateParams(RoleCodeParamsSchema),
+    validateBody(UpdateRolePermissionsSchema),
+    adminStaffController.updateRolePermissions
   );
 
   router.patch(

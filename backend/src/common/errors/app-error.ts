@@ -64,6 +64,14 @@ export class ConflictError extends AppError {
   }
 }
 
+export class AuditPersistenceError extends AppError {
+  constructor(
+    message = "The audit event could not be recorded; the operation was not completed."
+  ) {
+    super(500, "AUDIT_WRITE_FAILED", message);
+  }
+}
+
 export class CurrencyMismatchError extends AppError {
   constructor(message = "Currency does not match the billing record.") {
     super(422, "CURRENCY_MISMATCH", message);

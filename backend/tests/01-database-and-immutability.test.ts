@@ -22,6 +22,8 @@ describe("PostgreSQL Migrations, Check Constraints & Immutable Audit Triggers", 
       "0006_ab07_billing_domain",
       "0007_ab06_user_farm_lifecycle",
       "0008_ab09_support_monitoring_indexes",
+      "0009_ab08_content_governance_notifications",
+      "0010_ab11_database_integrity_retention",
     ]);
   });
 

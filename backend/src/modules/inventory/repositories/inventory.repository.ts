@@ -48,7 +48,7 @@ export class InventoryRepository {
       farmId: string;
       userId: string;
       body: FeedPurchaseInput;
-      totalCost: number;
+      totalCost: string;
     }
   ) {
     return tx.feedPurchase.create({

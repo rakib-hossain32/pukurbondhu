@@ -34,28 +34,32 @@ export class AdminConfigurationService {
     context: { requestId: string; ip?: string }
   ): Promise<AdminFeatureFlagDto> {
     const { reason, ...flagData } = body;
-    const existing = await this.repo.findFeatureFlagByKey(flagData.key);
+    return this.repo.withTransaction(async (tx) => {
+      const existing = await this.repo.findFeatureFlagByKeyTx(tx, flagData.key);
+      const flag = await this.repo.upsertFeatureFlagTx(tx, {
+        ...flagData,
+        updatedByAdminId: actor.id,
+      });
 
-    const flag = await this.repo.upsertFeatureFlag({
-      ...flagData,
-      updatedByAdminId: actor.id,
+      await writeAdminAuditLog(
+        {
+          adminId: actor.id,
+          action: "FEATURE_FLAG_UPDATED",
+          targetType: "feature_flag",
+          targetId: flag.id,
+          reason,
+          requestId: context.requestId,
+          ip: context.ip,
+          before: existing
+            ? { enabled: existing.enabled, rolloutPercent: existing.rolloutPercent }
+            : undefined,
+          after: { enabled: flag.enabled, rolloutPercent: flag.rolloutPercent },
+        },
+        tx
+      );
+
+      return toAdminFeatureFlagDto(flag);
     });
-
-    await writeAdminAuditLog({
-      adminId: actor.id,
-      action: "FEATURE_FLAG_UPDATED",
-      targetType: "feature_flag",
-      targetId: flag.id,
-      reason,
-      requestId: context.requestId,
-      ip: context.ip,
-      before: existing
-        ? { enabled: existing.enabled, rolloutPercent: existing.rolloutPercent }
-        : undefined,
-      after: { enabled: flag.enabled, rolloutPercent: flag.rolloutPercent },
-    });
-
-    return toAdminFeatureFlagDto(flag);
   }
 
   async listSettings(): Promise<AdminAppConfigurationDto[]> {
@@ -69,27 +73,31 @@ export class AdminConfigurationService {
     context: { requestId: string; ip?: string }
   ): Promise<AdminAppConfigurationDto> {
     const { reason, valueJson, ...rest } = body;
-    const existing = await this.repo.findConfigurationByKey(rest.key);
+    return this.repo.withTransaction(async (tx) => {
+      const existing = await this.repo.findConfigurationByKeyTx(tx, rest.key);
+      const config = await this.repo.upsertConfigurationTx(tx, {
+        ...rest,
+        valueJson: valueJson as Prisma.InputJsonValue,
+        updatedByAdminId: actor.id,
+      });
 
-    const config = await this.repo.upsertConfiguration({
-      ...rest,
-      valueJson: valueJson as Prisma.InputJsonValue,
-      updatedByAdminId: actor.id,
+      await writeAdminAuditLog(
+        {
+          adminId: actor.id,
+          action: "APP_CONFIG_UPDATED",
+          targetType: "app_configuration",
+          targetId: config.id,
+          reason,
+          requestId: context.requestId,
+          ip: context.ip,
+          before: existing ? { valueJson: existing.valueJson } : undefined,
+          after: { valueJson: config.valueJson },
+        },
+        tx
+      );
+
+      return toAdminAppConfigurationDto(config);
     });
-
-    await writeAdminAuditLog({
-      adminId: actor.id,
-      action: "APP_CONFIG_UPDATED",
-      targetType: "app_configuration",
-      targetId: config.id,
-      reason,
-      requestId: context.requestId,
-      ip: context.ip,
-      before: existing ? { valueJson: existing.valueJson } : undefined,
-      after: { valueJson: config.valueJson },
-    });
-
-    return toAdminAppConfigurationDto(config);
   }
 }
 

@@ -21,6 +21,12 @@ export interface AppConfigurationWriteData {
 }
 
 export class AdminConfigurationRepository {
+  withTransaction<T>(
+    fn: (tx: Prisma.TransactionClient) => Promise<T>
+  ): Promise<T> {
+    return getPrisma().$transaction(fn);
+  }
+
   findFeatureFlags() {
     return getPrisma().featureFlag.findMany({ orderBy: { key: "asc" } });
   }
@@ -29,9 +35,25 @@ export class AdminConfigurationRepository {
     return getPrisma().featureFlag.findUnique({ where: { key } });
   }
 
+  findFeatureFlagByKeyTx(tx: Prisma.TransactionClient, key: string) {
+    return tx.featureFlag.findUnique({ where: { key } });
+  }
+
   upsertFeatureFlag(data: FeatureFlagWriteData) {
     const { key, ...rest } = data;
     return getPrisma().featureFlag.upsert({
+      where: { key },
+      update: rest,
+      create: { key, ...rest },
+    });
+  }
+
+  upsertFeatureFlagTx(
+    tx: Prisma.TransactionClient,
+    data: FeatureFlagWriteData
+  ) {
+    const { key, ...rest } = data;
+    return tx.featureFlag.upsert({
       where: { key },
       update: rest,
       create: { key, ...rest },
@@ -48,9 +70,25 @@ export class AdminConfigurationRepository {
     return getPrisma().appConfiguration.findUnique({ where: { key } });
   }
 
+  findConfigurationByKeyTx(tx: Prisma.TransactionClient, key: string) {
+    return tx.appConfiguration.findUnique({ where: { key } });
+  }
+
   upsertConfiguration(data: AppConfigurationWriteData) {
     const { key, ...rest } = data;
     return getPrisma().appConfiguration.upsert({
+      where: { key },
+      update: rest,
+      create: { key, ...rest },
+    });
+  }
+
+  upsertConfigurationTx(
+    tx: Prisma.TransactionClient,
+    data: AppConfigurationWriteData
+  ) {
+    const { key, ...rest } = data;
+    return tx.appConfiguration.upsert({
       where: { key },
       update: rest,
       create: { key, ...rest },

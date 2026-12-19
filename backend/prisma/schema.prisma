@@ -255,6 +255,37 @@ enum CampaignStatus {
   SCHEDULED
   SENT
   PARTIAL_NOT_CONFIGURED
+  PROCESSING
+  PARTIAL_FAILED
+}
+
+enum ContentLifecycleStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ContentEntityType {
+  SPECIES
+  ANNOUNCEMENT
+}
+
+enum NotificationChannel {
+  IN_APP
+  PUSH
+}
+
+enum NotificationDeliveryStatus {
+  PENDING
+  PROCESSING
+  DELIVERED
+  RETRY_PENDING
+  FAILED
+  DEAD_LETTER
+  NOT_CONFIGURED
 }
 
 enum DeletionRequestStatus {
@@ -308,6 +339,7 @@ model User {
   supportTickets   SupportTicket[]
   supportMessages  SupportTicketMessage[]
   deletionRequests AccountDeletionRequest[]
+  notificationDeliveries NotificationDelivery[]
 
   @@index([status, createdAt])
   @@index([lastActiveAt])
@@ -328,6 +360,7 @@ model OtpChallenge {
   createdAt     DateTime  @default(now())
 
   @@index([phone, createdAt])
+  @@index([expiresAt])
   @@map("otp_challenges")
 }
 
@@ -345,6 +378,7 @@ model UserSession {
 
   @@index([userId, revokedAt])
   @@index([lastSeenAt])
+  @@index([expiresAt])
   @@map("user_sessions")
 }
 
@@ -426,6 +460,7 @@ model FarmMember {
 
   @@unique([farmId, phone])
   @@index([farmId, userId, status])
+  @@index([phone, inviteStatus, userId])
   @@map("farm_members")
 }
 
@@ -442,6 +477,7 @@ model MemberPondScope {
   pond   Pond       @relation(fields: [pondId], references: [id], onDelete: Cascade)
 
   @@id([memberId, pondId])
+  @@index([pondId])
   @@map("member_pond_scope")
 }
 
@@ -459,6 +495,8 @@ model Species {
   advisorySource    String          @default("DoF Bangladesh Reference (Non-Diagnostic)")
   isPublished       Boolean         @default(true)
   status            EntityStatus    @default(ACTIVE)
+  lifecycleState    ContentLifecycleStatus @default(DRAFT)
+  version           Int             @default(1)
   updatedByAdminId  String?         @db.Uuid
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
@@ -467,6 +505,7 @@ model Species {
   stockingEvents StockingEvent[]
 
   @@index([isPublished, status])
+  @@index([lifecycleState, isPublished, status])
   @@map("species")
 }
 
@@ -601,6 +640,8 @@ model FishTransfer {
   toCycle   CultureCycle @relation("TransferToCycle", fields: [toCycleId], references: [id])
 
   @@index([farmId, transferDate])
+  @@index([fromCycleId])
+  @@index([toCycleId])
   @@map("fish_transfers")
 }
 
@@ -979,9 +1020,11 @@ model Notification {
   farm     Farm?                 @relation(fields: [farmId], references: [id], onDelete: Cascade)
   user     User?                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   campaign NotificationCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  delivery NotificationDelivery?
 
   @@index([userId, readAt, createdAt])
   @@index([createdAt])
+  @@index([campaignId, userId])
   @@map("notifications")
 }
 
@@ -1004,6 +1047,7 @@ model AuditEvent {
 
   @@index([farmId, entityType, entityId])
   @@index([createdAt])
+  @@index([farmId, createdAt])
   @@map("audit_events")
 }
 
@@ -1092,6 +1136,7 @@ model Subscription {
   @@index([endAt])
   @@index([status])
   @@index([currency, status])
+  @@index([updatedAt])
   @@map("subscriptions")
 }
 
@@ -1179,8 +1224,10 @@ model AdminAccount {
   executedRefunds       RefundRequest[]          @relation("RefundExecutor")
   processedProviderEvents BillingProviderEvent[] @relation("ProviderEventProcessor")
   verificationRecords   PlatformVerificationRecord[] @relation("PlatformVerificationReviewer")
+  contentRevisions      ContentRevision[]          @relation("ContentRevisionActor")
 
   @@index([status, roleId])
+  @@index([createdAt])
   @@map("admin_accounts")
 }
 
@@ -1217,6 +1264,7 @@ model AdminSession {
   admin AdminAccount @relation(fields: [adminId], references: [id], onDelete: Cascade)
 
   @@index([adminId, revokedAt, expiresAt])
+  @@index([expiresAt])
   @@map("admin_sessions")
 }
 
@@ -1240,6 +1288,8 @@ model AdminAuditLog {
   @@index([action, createdAt])
   @@index([targetType, targetId])
   @@index([createdAt])
+  @@index([requestId])
+  @@index([result, createdAt])
   @@map("admin_audit_logs")
 }
 
@@ -1334,6 +1384,8 @@ model Announcement {
   isPublished      Boolean   @default(false)
   publishAt        DateTime?
   expiresAt        DateTime?
+  lifecycleState   ContentLifecycleStatus @default(DRAFT)
+  version          Int       @default(1)
   createdByAdminId String?   @db.Uuid
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
@@ -1341,6 +1393,7 @@ model Announcement {
   createdByAdmin AdminAccount? @relation(fields: [createdByAdminId], references: [id], onDelete: SetNull)
 
   @@index([isPublished, publishAt])
+  @@index([lifecycleState, isPublished])
   @@map("announcements")
 }
 
@@ -1358,16 +1411,79 @@ model NotificationCampaign {
   sentAt               DateTime?
   inAppDeliveredCount  Int            @default(0)
   pushStatus           String         @default("NOT_CONFIGURED")
+  audienceCriteriaJson Json?
+  audienceHash         String?
+  audienceCount        Int            @default(0)
+  audiencePreviewedAt  DateTime?
+  pushAttemptedAt      DateTime?
+  pushCompletedAt      DateTime?
+  pushLastError        String?
   createdByAdminId     String?        @db.Uuid
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @updatedAt
 
   createdByAdmin AdminAccount?  @relation(fields: [createdByAdminId], references: [id], onDelete: SetNull)
   notifications  Notification[]
+  deliveries     NotificationDelivery[]
 
   @@index([status, createdAt])
   @@index([createdAt])
+  @@index([audienceHash])
   @@map("notification_campaigns")
+}
+
+model ContentRevision {
+  id               String                 @id @default(uuid()) @db.Uuid
+  contentType      ContentEntityType
+  contentId        String                 @db.Uuid
+  version          Int
+  action           String
+  fromState        ContentLifecycleStatus?
+  toState          ContentLifecycleStatus
+  snapshotJson     Json
+  changeNote       String?
+  changedByAdminId String?                @db.Uuid
+  createdAt        DateTime               @default(now())
+
+  changedByAdmin AdminAccount? @relation("ContentRevisionActor", fields: [changedByAdminId], references: [id], onDelete: SetNull)
+
+  @@unique([contentType, contentId, version])
+  @@index([contentType, contentId, createdAt])
+  @@map("content_revisions")
+}
+
+model NotificationDelivery {
+  id                   String                     @id @default(uuid()) @db.Uuid
+  campaignId           String                     @db.Uuid
+  userId               String?                    @db.Uuid
+  notificationId       String?                    @db.Uuid
+  channel              NotificationChannel
+  status               NotificationDeliveryStatus @default(PENDING)
+  attemptCount         Int                        @default(0)
+  maxAttempts          Int                        @default(5)
+  nextAttemptAt        DateTime?
+  lastAttemptAt        DateTime?
+  deliveredAt          DateTime?
+  provider             String?
+  providerMessageId    String?
+  providerStatusCode   Int?
+  providerErrorCode    String?
+  providerResponseJson Json?
+  lastError            String?
+  createdAt            DateTime                   @default(now())
+  updatedAt            DateTime                   @updatedAt
+
+  campaign     NotificationCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  user         User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  notification Notification?        @relation(fields: [notificationId], references: [id], onDelete: SetNull)
+
+  @@unique([campaignId, userId, channel])
+  @@unique([notificationId])
+  @@index([campaignId, channel, status])
+  @@index([status, nextAttemptAt])
+  @@index([userId])
+  @@index([channel, status, nextAttemptAt])
+  @@map("notification_deliveries")
 }
 
 model FeatureFlag {
@@ -1589,6 +1705,7 @@ model Invoice {
   @@index([farmId, status, dueAt])
   @@index([subscriptionId, issuedAt])
   @@index([status, dueAt])
+  @@index([farmId, createdAt])
   @@map("invoices")
 }
 
@@ -1689,6 +1806,7 @@ model RefundRequest {
   @@index([invoiceId, status])
   @@index([billingPaymentId, status])
   @@index([providerRefundReference])
+  @@index([farmId, createdAt])
   @@map("refund_requests")
 }
 

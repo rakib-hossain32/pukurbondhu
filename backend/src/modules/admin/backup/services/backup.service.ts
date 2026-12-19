@@ -89,47 +89,52 @@ export class AdminBackupService {
     const configured = this.integrations.cloudBackupConfigured;
     const now = new Date();
 
-    const record = await this.repo.createRecord({
-      backupType: "RECORD_ONLY",
-      provider: configured ? "UNIMPLEMENTED" : "NONE",
-      status: configured ? "FAILED" : "NOT_CONFIGURED",
-      initiatedByAdminId: actor.id,
-      notes: configured
-        ? "Record-only trigger: no backup executor is implemented in this build. Provider configuration alone does not create or verify a backup."
-        : "Record-only trigger: CLOUD_BACKUP_BUCKET is not configured. No backup was created or verified.",
-      completedAt: now,
-    });
+    return this.repo.withTransaction(async (tx) => {
+      const record = await this.repo.createRecordTx(tx, {
+        backupType: "RECORD_ONLY",
+        provider: configured ? "UNIMPLEMENTED" : "NONE",
+        status: configured ? "FAILED" : "NOT_CONFIGURED",
+        initiatedByAdminId: actor.id,
+        notes: configured
+          ? "Record-only trigger: no backup executor is implemented in this build. Provider configuration alone does not create or verify a backup."
+          : "Record-only trigger: CLOUD_BACKUP_BUCKET is not configured. No backup was created or verified.",
+        completedAt: now,
+      });
 
-    const evaluation = evaluateBackupEvidence(record);
-    const reasons = configured
-      ? [
-          "Backup execution is not implemented in this build; provider configuration alone is not verification.",
-        ]
-      : ["Backup provider is not configured; no backup was created."];
+      const evaluation = evaluateBackupEvidence(record);
+      const reasons = configured
+        ? [
+            "Backup execution is not implemented in this build; provider configuration alone is not verification.",
+          ]
+        : ["Backup provider is not configured; no backup was created."];
 
-    await writeAdminAuditLog({
-      adminId: actor.id,
-      action: "ADMIN_BACKUP_TRIGGERED",
-      targetType: "backup_record",
-      targetId: record.id,
-      reason:
-        "Administrator requested a backup trigger; only a record-only entry was created",
-      requestId: context.requestId,
-      ip: context.ip,
-      after: {
+      await writeAdminAuditLog(
+        {
+          adminId: actor.id,
+          action: "ADMIN_BACKUP_TRIGGERED",
+          targetType: "backup_record",
+          targetId: record.id,
+          reason:
+            "Administrator requested a backup trigger; only a record-only entry was created",
+          requestId: context.requestId,
+          ip: context.ip,
+          after: {
+            status: evaluation.status,
+            recordedStatus: record.status,
+            verified: evaluation.verified,
+            backupType: record.backupType,
+          },
+        },
+        tx
+      );
+
+      return {
         status: evaluation.status,
-        recordedStatus: record.status,
         verified: evaluation.verified,
-        backupType: record.backupType,
-      },
+        verificationReasons: reasons,
+        backupRecord: toAdminBackupRecordDto(record),
+      };
     });
-
-    return {
-      status: evaluation.status,
-      verified: evaluation.verified,
-      verificationReasons: reasons,
-      backupRecord: toAdminBackupRecordDto(record),
-    };
   }
 }
 

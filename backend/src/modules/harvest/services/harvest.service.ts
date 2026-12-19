@@ -1,4 +1,8 @@
 import { NotFoundError } from "../../../common/errors/app-error.js";
+import {
+  formatMinorUnits,
+  multiplyDecimalToMinorUnits,
+} from "../../../common/domain/money.js";
 import type { AuthenticatedMobileUser } from "../../../types/express.js";
 import type { HarvestDto } from "../dto/harvest.dto.js";
 import { toHarvestDto } from "../mappers/harvest.mapper.js";
@@ -26,9 +30,14 @@ export class HarvestService {
       const avgWeightG = Number(
         ((body.totalWeightKg * 1000) / body.fishCount).toFixed(3)
       );
-      const grossTotal = Number(
-        (body.totalWeightKg * body.pricePerKg).toFixed(2)
+      const grossTotalMinor = multiplyDecimalToMinorUnits(
+        body.totalWeightKg,
+        3,
+        body.pricePerKg,
+        2,
+        2
       );
+      const grossTotal = formatMinorUnits(grossTotalMinor);
 
       const harvest = await this.repo.createHarvestTx(tx, {
         farmId: cycle.farmId,
