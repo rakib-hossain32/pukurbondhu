@@ -1,6 +1,6 @@
 # PukurBondhu Admin Console — Database & Migrations
 
-**Schema:** `backend/prisma/schema.prisma` (current workspace schema; additive AB-04/AB-05/AB-06/AB-07/AB-08/AB-09 changes, no duplicate tenant tables)
+**Schema:** `backend/prisma/schema.prisma` (current workspace schema; additive AB-04 through AB-11 changes, no duplicate tenant tables)
 **Migrations:** `backend/prisma/migrations/`
 
 ## 1. Migration History
@@ -16,8 +16,9 @@
 | `0007_ab06_user_farm_lifecycle` | Adds append-only `platform_verification_records` evidence for user/farm verification, enums, indexes, reviewer FK, CHECK constraints, and immutable trigger | AB-06; no User/Farm columns or new farm status; verified by `tests/01` and `tests/13` |
 | `0008_ab09_support_monitoring_indexes` | Adds additive indexes for support ticket listing, ticket-bound grant revocation, notification/campaign windows, and latest-backup lookup | AB-09; no existing columns, constraints, or data modified; verified by `tests/01`, `tests/13`, and `tests/14` |
 | `0009_ab08_content_governance_notifications` | Adds content lifecycle enums/columns, `content_revisions` (immutable), campaign audience/push fields, and `notification_deliveries` | AB-08; see `AB-08_CONTENT_GOVERNANCE_REPORT.md`; additive with backfill of existing content lifecycle state; verified by `tests/01` and `tests/16` |
+| `0010_ab11_database_integrity_retention` | Adds AB-11 indexes, one-active-cycle partial unique index, subscription price check, tenant-consistency triggers, and append-only truncate guards | AB-11; see `AB-11_DATABASE_OPTIMIZATION_INTEGRITY_TENANT_SECURITY_REPORT.md`; additive, no data rewrite; verified by `tests/01`, `tests/11`, and `tests/17` |
 
-Phase 12B added **no new migration**: the admin models already existed in `0001` with all required relations, and `0002` added the integrity guarantees. AB-03 added `0003_ab03_admin_auth_hardening` for session MFA/step-up state and universal role MFA policy. AB-04 added `0004_ab04_platform_rbac` for support-grant lifecycle, actor separation, and expiry/revocation enforcement. AB-05 added additive analytics indexes in `0005_ab05_analytics_indexes`. AB-07 added the platform subscription and billing domain in `0006_ab07_billing_domain`. AB-06 added append-only verification evidence in `0007_ab06_user_farm_lifecycle`. AB-09 added only additive support/monitoring indexes in `0008_ab09_support_monitoring_indexes`; it performs no destructive schema or data changes. AB-08 added `0009_ab08_content_governance_notifications` (additive; backfills lifecycle state from existing publication flags). **AB-10 added no migration:** staff governance and audit hardening use the existing `admin_accounts`, `admin_roles`, `admin_permissions`, `admin_role_permissions`, `admin_sessions`, and `admin_audit_logs` schema and triggers. `npm run prisma:validate` passes and `tests/01` expects all nine migrations.
+Phase 12B added **no new migration**: the admin models already existed in `0001` with all required relations, and `0002` added the integrity guarantees. AB-03 added `0003_ab03_admin_auth_hardening` for session MFA/step-up state and universal role MFA policy. AB-04 added `0004_ab04_platform_rbac` for support-grant lifecycle, actor separation, and expiry/revocation enforcement. AB-05 added additive analytics indexes in `0005_ab05_analytics_indexes`. AB-07 added the platform subscription and billing domain in `0006_ab07_billing_domain`. AB-06 added append-only verification evidence in `0007_ab06_user_farm_lifecycle`. AB-09 added only additive support/monitoring indexes in `0008_ab09_support_monitoring_indexes`; it performs no destructive schema or data changes. AB-08 added `0009_ab08_content_governance_notifications` (additive; backfills lifecycle state from existing publication flags). **AB-10 added no migration:** staff governance and audit hardening use the existing `admin_accounts`, `admin_roles`, `admin_permissions`, `admin_role_permissions`, `admin_sessions`, and `admin_audit_logs` schema and triggers. **AB-11 added `0010_ab11_database_integrity_retention`** (additive indexes, one-active-cycle partial unique index, subscription price check, tenant-consistency triggers, and truncate guards; no data rewrite). `npm run prisma:validate` passes and `tests/01` expects all ten migrations.
 
 Run commands:
 
@@ -137,3 +138,22 @@ Migration `0008_ab09_support_monitoring_indexes` is additive and creates no tabl
 | `backup_records(createdAt)` | Latest-backup lookup and bounded verification candidate scan |
 
 `tests/14-ab09-monitoring-and-health.test.ts` verifies these index names appear in PostgreSQL `EXPLAIN` plans with sequential scans disabled. Existing `api_request_metric_logs(createdAt)` and `sync_operations(status, createdAt)` indexes support the remaining bounded monitoring queries.
+
+## 6. AB-11 Database Integrity and Retention
+
+Migration `0010_ab11_database_integrity_retention` is forward-only and additive:
+
+1. Creates 16 B-tree indexes for lookup, ordering, retention, and monitoring query patterns.
+2. Creates the partial unique index `culture_cycles_one_active_per_pond_key` on `culture_cycles("pondId") WHERE "status" = 'ACTIVE'`.
+3. Adds `subscriptions_monthly_price_nonneg` as a `NOT VALID` check constraint so new invalid writes are rejected without a blocking legacy scan.
+4. Adds 21 `BEFORE INSERT/UPDATE` tenant-consistency triggers covering farm-domain records and platform billing records.
+5. Adds six `BEFORE TRUNCATE` guards for immutable ledgers: `admin_audit_logs`, `audit_events`, `subscription_events`, `billing_payments`, `platform_verification_records`, and `content_revisions`.
+
+Deployment notes:
+
+1. Take and verify a backup before applying the migration.
+2. Run the preflight checks in `AB-11_DATABASE_OPTIMIZATION_INTEGRITY_TENANT_SECURITY_REPORT.md` (duplicate active cycles, negative subscription prices, and cross-farm references).
+3. Rehearse on staging, then run `npm run prisma:validate`, `npm run prisma:generate`, and `npm run prisma:migrate:deploy`.
+4. Run `tests/01`, `tests/11`, and `tests/17`.
+
+The migration contains no destructive DDL or data rewrite. Rollback is by restoring the pre-deployment backup or shipping a reviewed forward migration; do not edit an applied migration. PostgreSQL RLS remains deferred because the current shared `pg.Pool` does not propagate request-scoped tenant context. The retention service (`src/database/retention/`) is dry-run by default, bounded to 1-1000 rows per table per run, and is not exposed as an HTTP endpoint or automatic scheduler.
