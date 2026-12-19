@@ -5,23 +5,26 @@ export type DashboardWindow = {
 	timezone: string;
 };
 
+export type DashboardOverviewMetrics = {
+	registeredUsers?: number;
+	activeFarms?: number;
+	registeredPonds?: number;
+	activeCultureCycles?: number;
+	activeSubscriptions?: number;
+	trialSubscriptions?: number;
+	dailyActiveUsers?: number;
+	monthlyActiveUsers?: number;
+	newRegistrations?: number;
+	failedSyncCount?: number;
+	failedSyncCountInWindow?: number;
+	apiErrorRatePct?: number | null;
+	apiSampleCount?: number;
+};
+
 export type DashboardOverviewResponse = {
 	window: DashboardWindow;
 	isEmpty: boolean;
-	metrics: {
-		registeredUsers: number;
-		activeFarms: number;
-		registeredPonds: number;
-		activeCultureCycles: number;
-		activeSubscriptions: number;
-		trialSubscriptions: number;
-		dailyActiveUsers: number;
-		monthlyActiveUsers: number;
-		newRegistrations: number;
-		failedSyncCount: number;
-		apiErrorRatePct: number | null;
-		apiSampleCount: number;
-	};
+	metrics: DashboardOverviewMetrics;
 	requestId: string;
 };
 
@@ -32,6 +35,7 @@ export type DashboardUserAnalyticsResponse = {
 	series: Array<{
 		date: string;
 		registrations: number;
+		activeUsers: number;
 		activeSessions: number;
 	}>;
 	requestId: string;
@@ -51,10 +55,20 @@ export type DashboardFarmAnalyticsResponse = {
 export type DashboardSubscriptionAnalyticsResponse = {
 	totalSubscriptions: number;
 	activeMrrBdt: number;
-	currency: "BDT";
+	currency: string | null;
+	contractedMrr: string | null;
+	collectedRevenue: null;
+	recognizedRevenue: null;
+	revenueDataStatus: "NO_BILLING_LEDGER";
 	isEmpty: boolean;
 	byPlan: Record<string, number>;
 	byStatus: Record<string, number>;
+	byCurrency: Array<{
+		currency: string;
+		subscriptionCount: number;
+		activeSubscriptions: number;
+		contractedMrr: string;
+	}>;
 	requestId: string;
 };
 
@@ -69,7 +83,12 @@ export type DashboardSystemHealthResponse = {
 		errorRatePct: number | null;
 		avgLatencyMs: number | null;
 	};
-	sync: { failedCount: number; conflictCount: number };
+	sync: {
+		failedCount: number;
+		conflictCount: number;
+		failedLastHour: number;
+		conflictLastHour: number;
+	};
 	backups: { status: string; lastBackupAt: string | null };
 	externalProviders: {
 		crashFreeSessions: ExternalProviderState;
@@ -111,7 +130,7 @@ export type DashboardFarmListItem = {
 	upazilaBn: string;
 	status: string;
 	createdAt: string;
-	subscription: { plan: string; status: string } | null;
+	subscription?: { plan: string; status: string } | null;
 	_count: { ponds: number; cultureCycles: number; members: number };
 };
 
@@ -138,22 +157,34 @@ export type DashboardMeResponse = {
 	requestId: string;
 };
 
+export type DashboardCapabilities = {
+	overview: boolean;
+	userAnalytics: boolean;
+	farmAnalytics: boolean;
+	subscriptionAnalytics: boolean;
+	monitoring: boolean;
+	audit: boolean;
+	farms: boolean;
+	subscriptions: boolean;
+};
+
 export type DashboardViewModel = {
 	generatedAt: string;
 	rangeDays: number;
 	isEmpty: boolean;
-	metrics: DashboardOverviewResponse["metrics"];
-	userAnalytics: DashboardUserAnalyticsResponse["series"];
-	farmByDistrict: DashboardFarmAnalyticsResponse["byDistrict"];
-	farmRegistrations: DashboardFarmAnalyticsResponse["registrationsSeries"];
+	capabilities: DashboardCapabilities;
+	metrics: DashboardOverviewMetrics;
+	userAnalytics: DashboardUserAnalyticsResponse["series"] | null;
+	farmByDistrict: DashboardFarmAnalyticsResponse["byDistrict"] | null;
+	farmRegistrations: DashboardFarmAnalyticsResponse["registrationsSeries"] | null;
 	subscription: {
 		totalSubscriptions: number;
 		activeMrrBdt: number;
-		currency: "BDT";
+		currency: string | null;
 		byPlan: Record<string, number>;
 		byStatus: Record<string, number>;
-	};
-	health: Omit<DashboardSystemHealthResponse, "requestId">;
+	} | null;
+	health: Omit<DashboardSystemHealthResponse, "requestId"> | null;
 	activities: DashboardAuditActivity[];
 	recentFarms: DashboardFarmListItem[];
 	recentFarmsTotal: number;

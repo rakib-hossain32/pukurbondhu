@@ -268,7 +268,7 @@ export async function runAuthAudit(params: {
       reuseAfterLogout.status === 401,
   });
 
-  // AUTH-10: admins may revoke their own session; only admin.staff.manage may revoke another admin's session.
+  // AUTH-10: admins may revoke their own session; only platform.staff.manage may revoke another admin's session.
   const supportLoginC = await completeMfaLogin(h.app, {
     email: admins.SUPPORT_AGENT.adminAccount.email,
     password: admins.SUPPORT_AGENT.password,
@@ -294,7 +294,7 @@ export async function runAuthAudit(params: {
   audit.check({
     id: "AUTH-10",
     section,
-    name: "Cross-admin session revocation requires admin.staff.manage",
+    name: "Cross-admin session revocation requires platform.staff.manage",
     expected: "SUPPORT revoke other session -> 403; SUPER revoke support session -> 200; revoked token -> 401",
     actual: `supportAttempt=${describeResponse(crossRevoke)}; superRevoke=${describeResponse(adminCrossRevoke)}; revokedMe=${describeResponse(revokedSupportMe)}`,
     pass:

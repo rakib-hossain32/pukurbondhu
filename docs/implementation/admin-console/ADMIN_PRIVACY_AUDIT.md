@@ -1,5 +1,9 @@
 # PukurBondhu Admin Console — Phase 12D Privacy Audit
 
+> **AB-04 remediation update (2026-12-19):** The authorization and privacy defects recorded in this historical Phase 12D snapshot have been remediated by AB-04: support self-grant is removed, support access requires independent approval and ticket/farm binding, dashboard/financial/audit/health fields are permission-filtered, farm subscription metadata is hidden without `platform.subscriptions.read`, and deleted-account memberships are anonymized. The operations/privacy suite now passes 26/26 and RBAC passes 172/172. The detailed FAIL findings below remain as the original audit record; current status is in `AB-04_PLATFORM_RBAC_AUTHORIZATION_REPORT.md`. The whole Admin Console remains **not production-ready** because UI placeholders, static support UI, provider configuration, and AB-03 deployment prerequisites remain.
+
+> **AB-06 remediation update (2026-12-19):** Account deletion execution now runs in a row-locked transaction: owned active farms are archived, active subscriptions are canceled with an append-only cancellation event, linked memberships and historical OTP challenge phones are anonymized, sessions are revoked, and audit rows are written atomically. `DELETED` accounts are terminal, repeated terminal decisions return 409, and the retention policy below documents the approved handling. The historical Phase 12D FAIL findings remain as the original audit record; current AB-06 scope is reported in `AB-06_USER_AND_FARM_MANAGEMENT_REPORT.md`. The whole Admin Console remains **not production-ready** because separate UI/BFF integration, provider configuration, and AB-03 deployment prerequisites remain.
+
 **Audit date:** 2026-12-18  
 **Auditor role:** Principal Application Security Engineer / QA Architect  
 **Scope:** Farm and financial data exposure, PII masking, support-inspection redaction, support-access logging, and account deletion  
@@ -208,3 +212,38 @@ Required before release:
 5. Remove subscription plan/status from the support farm registry response (`PRIV-03`).
 6. Require MFA for SUPPORT_AGENT and CONTENT_MANAGER (`RBAC-POLICY-05`).
 7. Add a support-grant revocation API and correct the audit/redaction hardening observations before production.
+
+## Account Deletion Retention Policy
+
+When an account deletion request is executed, Pukurbondhu erases direct user
+identifiers, terminalizes the account, and applies the following transactional
+handling:
+
+- `User.phone` becomes `deleted:<id>`, display names become deleted-user
+  placeholders, suspension fields are cleared, and `User.status` becomes
+  `DELETED`.
+- Active sessions are revoked, and `DELETED` accounts are immutable: status
+  PATCH, verification, and session modification endpoints reject them.
+- Owned `ACTIVE` farms are archived with a version increment; archived farms
+  owned by the deleted user cannot be reactivated.
+- Active subscriptions (`TRIALING`, `ACTIVE`, or `PAST_DUE`) on the user's owned
+  farms are canceled with `autoRenew = false`, and an append-only
+  `SUBSCRIPTION_CANCELED` event is recorded.
+- Linked `FarmMember` records found by `userId` or the original phone are
+  archived and revoked, with the stored phone replaced by `deleted:<id>` and
+  the name replaced by the deleted-member placeholder.
+- Historical `OtpChallenge.phone` values for the original phone are replaced by
+  `deleted:<id>`.
+- Shared farms not owned by the deleted user remain available to other members;
+  only the deleted user's membership is anonymized and revoked.
+
+Farm operational records are retained under this policy to preserve shared farm
+history, audit integrity, and data consistency for other farm members. Farm
+ownership links remain attached only to the anonymized user record. Subscription
+records are retained for financial and audit retention; active subscriptions
+are canceled rather than hard-deleted, and no raw payment credentials are
+stored in the platform. Support tickets and audit records are retained as
+support/security history and must not contain raw credentials or authentication
+secrets. Legal erasure requests that require deletion of retained farm or
+subscription records require a separate, documented administrative procedure
+and backup-retention review.

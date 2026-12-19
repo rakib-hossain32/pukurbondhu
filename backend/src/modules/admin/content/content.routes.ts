@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireAdminAuth } from "../auth/guards/admin-auth.guard.js";
 import { requireAdminPermission } from "../auth/guards/admin-permission.guard.js";
+import { requireRecentAdminStepUp } from "../auth/guards/admin-step-up.guard.js";
 import { validateBody } from "../../../common/validation/validate.js";
 import { adminContentController } from "./controllers/content.controller.js";
 import {
@@ -12,30 +13,49 @@ import {
 export function createAdminContentRouter(): Router {
   const router = Router();
   router.use(requireAdminAuth);
-  router.use(requireAdminPermission("admin.content.manage"));
 
-  router.get("/species", adminContentController.listSpecies);
+  router.get(
+    "/species",
+    requireAdminPermission("platform.content.read"),
+    adminContentController.listSpecies
+  );
   router.post(
     "/species",
+    requireAdminPermission("platform.content.manage"),
+    requireRecentAdminStepUp(),
     validateBody(UpsertSpeciesSchema),
     adminContentController.upsertSpecies
   );
 
-  router.get("/announcements", adminContentController.listAnnouncements);
+  router.get(
+    "/announcements",
+    requireAdminPermission("platform.content.read"),
+    adminContentController.listAnnouncements
+  );
   router.post(
     "/announcements",
+    requireAdminPermission("platform.content.manage"),
+    requireRecentAdminStepUp(),
     validateBody(CreateAnnouncementSchema),
     adminContentController.createAnnouncement
   );
 
-  router.get("/campaigns", adminContentController.listCampaigns);
+  router.get(
+    "/campaigns",
+    requireAdminPermission("platform.content.read"),
+    adminContentController.listCampaigns
+  );
   router.post(
     "/campaigns",
+    requireAdminPermission("platform.content.manage"),
+    requireRecentAdminStepUp(),
     validateBody(CreateCampaignSchema),
     adminContentController.createCampaign
   );
   router.post(
     "/campaigns/:campaignId/dispatch",
+    requireAdminPermission("platform.notifications.send"),
+    requireRecentAdminStepUp(),
     adminContentController.dispatchCampaign
   );
 

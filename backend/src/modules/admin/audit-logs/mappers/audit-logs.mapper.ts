@@ -8,8 +8,10 @@ export function toAdminAuditLogDto(
       displayName: string;
       role: { code: string };
     } | null;
-  }
+  },
+  options: { includeDetails?: boolean } = {}
 ): AdminAuditLogDto {
+  const includeDetails = options.includeDetails ?? false;
   return {
     id: record.id,
     adminId: record.adminId,
@@ -19,8 +21,12 @@ export function toAdminAuditLogDto(
     reason: record.reason,
     requestId: record.requestId,
     ipHash: record.ipHash,
-    beforeJson: record.beforeJson,
-    afterJson: record.afterJson,
+    ...(includeDetails
+      ? {
+          beforeJson: record.beforeJson,
+          afterJson: record.afterJson,
+        }
+      : {}),
     result: record.result,
     createdAt: record.createdAt,
     admin: record.admin,

@@ -79,13 +79,44 @@ export class FarmsRepository {
     });
   }
 
-  createTrialSubscriptionRecord(tx: Prisma.TransactionClient, farmId: string) {
+  createTrialSubscriptionRecord(
+    tx: Prisma.TransactionClient,
+    farmId: string,
+    currency = "BDT"
+  ) {
     return tx.subscription.create({
       data: {
         farmId,
         plan: "TRIAL",
         status: "TRIALING",
+        currency,
         monthlyPriceBdt: 0,
+      },
+    });
+  }
+
+  createSubscriptionEventRecord(
+    tx: Prisma.TransactionClient,
+    params: {
+      subscriptionId: string;
+      farmId: string;
+      plan: "FREE" | "TRIAL" | "STANDARD" | "PRO" | "TEAM";
+      status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "CANCELED" | "EXPIRED";
+      amount: Prisma.Decimal | number | string;
+      currency: string;
+      reason: string;
+    }
+  ) {
+    return tx.subscriptionEvent.create({
+      data: {
+        subscriptionId: params.subscriptionId,
+        farmId: params.farmId,
+        eventType: "INITIALIZED",
+        toPlan: params.plan,
+        toStatus: params.status,
+        toAmount: params.amount,
+        currency: params.currency,
+        reason: params.reason,
       },
     });
   }

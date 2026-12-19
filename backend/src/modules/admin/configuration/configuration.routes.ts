@@ -12,18 +12,27 @@ import {
 export function createAdminConfigurationRouter(): Router {
   const router = Router();
   router.use(requireAdminAuth);
-  router.use(requireAdminPermission("admin.config.manage"));
 
-  router.get("/flags", adminConfigurationController.listFlags);
+  router.get(
+    "/flags",
+    requireAdminPermission("platform.config.read"),
+    adminConfigurationController.listFlags
+  );
   router.put(
     "/flags",
+    requireAdminPermission("platform.config.manage"),
     requireRecentAdminStepUp(),
     validateBody(UpsertFeatureFlagSchema),
     adminConfigurationController.upsertFlag
   );
-  router.get("/settings", adminConfigurationController.listSettings);
+  router.get(
+    "/settings",
+    requireAdminPermission("platform.config.read"),
+    adminConfigurationController.listSettings
+  );
   router.put(
     "/settings",
+    requireAdminPermission("platform.config.manage"),
     requireRecentAdminStepUp(),
     validateBody(UpsertConfigSchema),
     adminConfigurationController.upsertSetting

@@ -28,6 +28,7 @@ type MatrixCase = {
   body?: (role: RoleCode) => unknown;
   headers?: Record<string, string>;
   expected: RoleStatusMap;
+  expectedCodeByRole?: Partial<Record<RoleCode, string>>;
   policyRisk?: boolean;
   note?: string;
 };
@@ -111,31 +112,58 @@ export async function runRbacMatrixAudit(audit: AuditRecorder): Promise<void> {
         expected: all200,
       },
       {
+        id: "dashboard-user-analytics",
+        description: "GET /dashboard/user-analytics",
+        method: "GET",
+        path: "/api/v1/admin/dashboard/user-analytics?days=30&tz=Asia/Dhaka",
+        expected: expectedFor({
+          SUPER_ADMIN: 200,
+          OPERATIONS_ADMIN: 200,
+          SUPPORT_AGENT: 200,
+        }),
+      },
+      {
+        id: "dashboard-farm-analytics",
+        description: "GET /dashboard/farm-analytics",
+        method: "GET",
+        path: "/api/v1/admin/dashboard/farm-analytics?days=30&tz=Asia/Dhaka",
+        expected: expectedFor({
+          SUPER_ADMIN: 200,
+          OPERATIONS_ADMIN: 200,
+          FINANCE_ADMIN: 200,
+          SUPPORT_AGENT: 200,
+        }),
+      },
+      {
         id: "dashboard-subscription-analytics",
         description: "GET /dashboard/subscription-analytics",
         method: "GET",
         path: "/api/v1/admin/dashboard/subscription-analytics",
-        expected: all200,
-        policyRisk: true,
-        note: "All roles have admin.dashboard.read; see RBAC-POLICY-01/02 financial exposure finding.",
+        expected: expectedFor({
+          SUPER_ADMIN: 200,
+          FINANCE_ADMIN: 200,
+        }),
       },
       {
         id: "dashboard-system-health",
         description: "GET /dashboard/system-health",
         method: "GET",
         path: "/api/v1/admin/dashboard/system-health",
-        expected: all200,
-        policyRisk: true,
-        note: "SUPPORT/CONTENT receive operational health without admin.monitoring.read.",
+        expected: expectedFor({
+          SUPER_ADMIN: 200,
+          OPERATIONS_ADMIN: 200,
+        }),
       },
       {
         id: "dashboard-recent-activities",
         description: "GET /dashboard/recent-activities",
         method: "GET",
         path: "/api/v1/admin/dashboard/recent-activities?limit=5",
-        expected: all200,
-        policyRisk: true,
-        note: "SUPPORT/CONTENT receive audit feed without admin.audit.read.",
+        expected: expectedFor({
+          SUPER_ADMIN: 200,
+          OPERATIONS_ADMIN: 200,
+          FINANCE_ADMIN: 200,
+        }),
       },
       {
         id: "users-list",
@@ -167,7 +195,6 @@ export async function runRbacMatrixAudit(audit: AuditRecorder): Promise<void> {
         expected: expectedFor({
           SUPER_ADMIN: 200,
           OPERATIONS_ADMIN: 200,
-          SUPPORT_AGENT: 200,
         }),
       },
       {
@@ -188,11 +215,15 @@ export async function runRbacMatrixAudit(audit: AuditRecorder): Promise<void> {
         method: "GET",
         path: `/api/v1/admin/farms/${matrixFarmer.farmId}/support-inspect`,
         headers: { "x-support-reason": "RBAC matrix inspection check" },
-        expected: expectedFor({
-          SUPER_ADMIN: 200,
-          OPERATIONS_ADMIN: 200,
-        }),
-        note: "SUPPORT_AGENT returns 403 SUPPORT_GRANT_REQUIRED because no grant exists yet; this is grant gating, not permission denial.",
+        expected: expectedFor({}),
+        expectedCodeByRole: {
+          SUPER_ADMIN: "SUPPORT_GRANT_REQUIRED",
+          OPERATIONS_ADMIN: "SUPPORT_GRANT_REQUIRED",
+          FINANCE_ADMIN: "ADMIN_PERMISSION_DENIED",
+          SUPPORT_AGENT: "SUPPORT_GRANT_REQUIRED",
+          CONTENT_MANAGER: "ADMIN_PERMISSION_DENIED",
+        },
+        note: "Every role is denied before an approved grant exists; FINANCE/CONTENT fail at the permission guard while SUPER/OPS/SUPPORT fail at the grant gate.",
       },
       {
         id: "farms-support-grant",
@@ -201,16 +232,14 @@ export async function runRbacMatrixAudit(audit: AuditRecorder): Promise<void> {
         path: `/api/v1/admin/farms/${matrixFarmer.farmId}/support-access-grants`,
         body: () => ({
           targetAdminId: admins.SUPPORT_AGENT.adminAccount.id,
+          ticketId: matrixTicketId,
           durationMinutes: 15,
           reason: "RBAC matrix support grant check",
         }),
         expected: expectedFor({
           SUPER_ADMIN: 201,
           OPERATIONS_ADMIN: 201,
-          SUPPORT_AGENT: 201,
         }),
-        policyRisk: true,
-        note: "Current permission map lets SUPPORT_AGENT grant; this is the API-04 Critical self-authorization finding.",
       },
       {
         id: "subscriptions-list",
@@ -370,7 +399,6 @@ export async function runRbacMatrixAudit(audit: AuditRecorder): Promise<void> {
         expected: expectedFor({
           SUPER_ADMIN: 200,
           OPERATIONS_ADMIN: 200,
-          FINANCE_ADMIN: 200,
         }),
       },
       {
@@ -496,18 +524,28 @@ async function runCases(
 ): Promise<number> {
   for (const matrixCase of cases) {
     for (const role of ALL_ROLES) {
+      await h.prisma.adminSession.update({
+        where: { id: admins[role].sessionId },
+        data: { stepUpVerifiedAt: new Date() },
+      });
       const response = await api(h.app, matrixCase.method, matrixCase.path, {
         token: admins[role].accessToken,
         body: matrixCase.body ? matrixCase.body(role) : undefined,
         headers: matrixCase.headers,
       });
       const expectedStatus = matrixCase.expected[role];
-      const pass = response.status === expectedStatus;
+      const expectedCode = matrixCase.expectedCodeByRole?.[role] ?? null;
+      const actualCode = stringOf(objectOf(response.body).code);
+      const pass =
+        response.status === expectedStatus &&
+        (expectedCode === null || actualCode === expectedCode);
       audit.check({
         id: `RBAC-${matrixCase.id}-${role}`,
         section: "2. Role-based permissions",
         name: `${matrixCase.description} as ${role}`,
-        expected: `HTTP ${expectedStatus}`,
+        expected: expectedCode
+          ? `HTTP ${expectedStatus} ${expectedCode}`
+          : `HTTP ${expectedStatus}`,
         actual: describeResponse(response),
         pass,
         severity: pass ? undefined : "High",
@@ -516,7 +554,8 @@ async function runCases(
           endpoint: `${matrixCase.method} ${matrixCase.path}`,
           expectedStatus,
           actualStatus: response.status,
-          errorCode: stringOf(objectOf(response.body).code) ?? null,
+          expectedCode,
+          errorCode: actualCode,
           policyRisk: matrixCase.policyRisk ?? false,
           note: matrixCase.note ?? null,
         },
@@ -525,13 +564,14 @@ async function runCases(
   }
 
   const expectedPermissionDenials = cases.reduce((count, matrixCase) => {
-    const supportInspectGrantGate =
-      matrixCase.id === "farms-support-inspect";
     return (
       count +
       ALL_ROLES.filter((role) => {
         if (matrixCase.expected[role] !== 403) return false;
-        if (supportInspectGrantGate && role === "SUPPORT_AGENT") return false;
+        const expectedCode = matrixCase.expectedCodeByRole?.[role];
+        if (expectedCode !== undefined && expectedCode !== "ADMIN_PERMISSION_DENIED") {
+          return false;
+        }
         return true;
       }).length
     );
@@ -620,7 +660,7 @@ async function runPolicySecurityChecks(
     id: "RBAC-POLICY-03",
     section,
     name: "CONTENT_MANAGER cannot obtain system health without monitoring permission",
-    expected: "HTTP 403; content role lacks admin.monitoring.read",
+    expected: "HTTP 403; content role lacks platform.monitoring.read",
     actual: `${describeResponse(contentHealth)} database=${String(objectOf(contentHealthBody.database).status)} backups=${String(objectOf(contentHealthBody.backups).status)}`,
     pass: contentHealth.status === 403,
     severity: "Medium",
@@ -653,8 +693,8 @@ async function runPolicySecurityChecks(
   audit.check({
     id: "RBAC-POLICY-04",
     section,
-    name: "Dashboard recent activities does not bypass admin.audit.read for CONTENT_MANAGER",
-    expected: "HTTP 403; audit feed requires admin.audit.read and must not expose admin-account details",
+    name: "Dashboard recent activities does not bypass platform.audit.read for CONTENT_MANAGER",
+    expected: "HTTP 403; audit feed requires platform.audit.read and must not expose admin-account details",
     actual: `${describeResponse(contentActivities)} activities=${activities.length} includesBeforeAfter=${includesBeforeAfter} staffCreatedVisible=${Boolean(staffCreatedRow)}`,
     pass: contentActivities.status === 403,
     severity: "High",
@@ -687,5 +727,60 @@ async function runPolicySecurityChecks(
     pass: staffRoles.status === 200 && allRolesRequireMfa,
     severity: "Medium",
     evidence: { mfaByRole },
+  });
+
+  const [contentOverview, supportOverview, financeOverview] = await Promise.all([
+    api(
+      h.app,
+      "GET",
+      "/api/v1/admin/dashboard/overview?days=30&tz=Asia/Dhaka",
+      { token: admins.CONTENT_MANAGER.accessToken }
+    ),
+    api(
+      h.app,
+      "GET",
+      "/api/v1/admin/dashboard/overview?days=30&tz=Asia/Dhaka",
+      { token: admins.SUPPORT_AGENT.accessToken }
+    ),
+    api(
+      h.app,
+      "GET",
+      "/api/v1/admin/dashboard/overview?days=30&tz=Asia/Dhaka",
+      { token: admins.FINANCE_ADMIN.accessToken }
+    ),
+  ]);
+  const contentMetrics = objectOf(objectOf(contentOverview.body).metrics);
+  const supportMetrics = objectOf(objectOf(supportOverview.body).metrics);
+  const financeMetrics = objectOf(objectOf(financeOverview.body).metrics);
+  const contentMetricsFiltered =
+    contentOverview.status === 200 && Object.keys(contentMetrics).length === 0;
+  const supportMetricsFiltered =
+    supportOverview.status === 200 &&
+    "registeredUsers" in supportMetrics &&
+    "activeFarms" in supportMetrics &&
+    !("activeSubscriptions" in supportMetrics) &&
+    !("trialSubscriptions" in supportMetrics) &&
+    !("apiSampleCount" in supportMetrics);
+  const financeMetricsFiltered =
+    financeOverview.status === 200 &&
+    "activeFarms" in financeMetrics &&
+    "activeSubscriptions" in financeMetrics &&
+    !("registeredUsers" in financeMetrics) &&
+    !("dailyActiveUsers" in financeMetrics) &&
+    !("apiSampleCount" in financeMetrics);
+  audit.check({
+    id: "RBAC-POLICY-06",
+    section,
+    name: "Dashboard overview metrics are filtered by role permissions",
+    expected:
+      "CONTENT receives no metrics; SUPPORT receives users+farms without subscription/monitoring fields; FINANCE receives farms+subscriptions without user/monitoring fields",
+    actual: `contentStatus=${contentOverview.status} contentKeys=${JSON.stringify(Object.keys(contentMetrics))} supportKeys=${JSON.stringify(Object.keys(supportMetrics))} financeKeys=${JSON.stringify(Object.keys(financeMetrics))}`,
+    pass: contentMetricsFiltered && supportMetricsFiltered && financeMetricsFiltered,
+    severity: "High",
+    evidence: {
+      contentMetrics: Object.keys(contentMetrics),
+      supportMetrics: Object.keys(supportMetrics),
+      financeMetrics: Object.keys(financeMetrics),
+    },
   });
 }

@@ -11,18 +11,19 @@ export interface AdminDashboardOverviewDto {
   window: DashboardWindowDto;
   isEmpty: boolean;
   metrics: {
-    registeredUsers: number;
-    activeFarms: number;
-    registeredPonds: number;
-    activeCultureCycles: number;
-    activeSubscriptions: number;
-    trialSubscriptions: number;
-    dailyActiveUsers: number;
-    monthlyActiveUsers: number;
-    newRegistrations: number;
-    failedSyncCount: number;
-    apiErrorRatePct: number | null;
-    apiSampleCount: number;
+    registeredUsers?: number;
+    activeFarms?: number;
+    registeredPonds?: number;
+    activeCultureCycles?: number;
+    activeSubscriptions?: number;
+    trialSubscriptions?: number;
+    dailyActiveUsers?: number;
+    monthlyActiveUsers?: number;
+    newRegistrations?: number;
+    failedSyncCount?: number;
+    failedSyncCountInWindow?: number;
+    apiErrorRatePct?: number | null;
+    apiSampleCount?: number;
   };
 }
 
@@ -30,7 +31,12 @@ export interface AdminUserAnalyticsDto {
   window: DashboardWindowDto;
   totalActiveUsers: number;
   isEmpty: boolean;
-  series: Array<{ date: string; registrations: number; activeSessions: number }>;
+  series: Array<{
+    date: string;
+    registrations: number;
+    activeUsers: number;
+    activeSessions: number;
+  }>;
 }
 
 export interface AdminFarmAnalyticsDto {
@@ -46,10 +52,20 @@ export interface AdminFarmAnalyticsDto {
 export interface AdminSubscriptionAnalyticsDto {
   totalSubscriptions: number;
   activeMrrBdt: number;
-  currency: "BDT";
+  currency: string | null;
+  contractedMrr: string | null;
+  collectedRevenue: null;
+  recognizedRevenue: null;
+  revenueDataStatus: "NO_BILLING_LEDGER";
   isEmpty: boolean;
   byPlan: Record<string, number>;
   byStatus: Record<string, number>;
+  byCurrency: Array<{
+    currency: string;
+    subscriptionCount: number;
+    activeSubscriptions: number;
+    contractedMrr: string;
+  }>;
 }
 
 export interface AdminSystemHealthDto {
@@ -59,7 +75,12 @@ export interface AdminSystemHealthDto {
     errorRatePct: number | null;
     avgLatencyMs: number | null;
   };
-  sync: { failedCount: number; conflictCount: number };
+  sync: {
+    failedCount: number;
+    conflictCount: number;
+    failedLastHour: number;
+    conflictLastHour: number;
+  };
   backups: { status: string; lastBackupAt: string | null };
   externalProviders: {
     crashFreeSessions: { status: "CONFIGURED" | "NOT_CONFIGURED" };

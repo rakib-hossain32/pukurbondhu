@@ -31,8 +31,10 @@ export function toAdminSupportTicketMessageDto(
 }
 
 export function toAdminSupportTicketDto(
-  ticket: TicketWithRelations
+  ticket: TicketWithRelations,
+  options: { includeInternalNotes?: boolean } = {}
 ): AdminSupportTicketDto {
+  const includeInternalNotes = options.includeInternalNotes ?? true;
   return {
     id: ticket.id,
     ticketNumber: ticket.ticketNumber,
@@ -66,7 +68,13 @@ export function toAdminSupportTicketDto(
       ? { assignedAdmin: ticket.assignedAdmin }
       : {}),
     ...(ticket.messages !== undefined
-      ? { messages: ticket.messages.map(toAdminSupportTicketMessageDto) }
+      ? {
+          messages: ticket.messages
+            .filter(
+              (message) => includeInternalNotes || !message.isInternalNote
+            )
+            .map(toAdminSupportTicketMessageDto),
+        }
       : {}),
   };
 }

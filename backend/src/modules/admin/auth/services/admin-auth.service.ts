@@ -630,7 +630,7 @@ export class AdminAuthService {
 
     if (
       existing.adminId !== actor.id &&
-      !actor.permissions.has("admin.staff.manage")
+      !actor.permissions.has("platform.staff.manage")
     ) {
       throw new ForbiddenError("Cannot revoke another administrator's session.");
     }

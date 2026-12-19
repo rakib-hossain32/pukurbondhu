@@ -5,6 +5,8 @@
 **Scope:** Every metric returned by the Admin dashboard and monitoring overview
 **Mode:** Read-only audit. Formulas below describe the code as implemented, not a proposed finance definition.
 
+> **Post-AB-05 note:** This document is the AB-01 read-only audit baseline. The implemented AB-05 behavior, metric dictionary, SQL calculations and limitations are documented in `docs/implementation/admin-console/AB-05_ADMIN_ANALYTICS_REPORT.md` and `docs/implementation/admin-console/ADMIN_API_CONTRACT.md`.
+
 ## 1. Executive Verdict
 
 Admin analytics are **partially implemented**. Most values are sourced from authoritative Prisma tables rather than hardcoded numbers, but the implementation has material definition, correctness, authorization, and performance gaps:

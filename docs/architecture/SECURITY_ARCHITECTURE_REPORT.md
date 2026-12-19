@@ -2,6 +2,8 @@
 
 **Date:** 2026-12-19 (AB-02 update; original 2026-12-18) · **Scope:** `backend/` authentication, authorization, tenancy, privacy and audit enforcement.
 
+> **AB-04 authorization update (2026-12-19):** Current Admin RBAC uses 40 `platform.*` permissions (not 15 `admin.*` codes), all five roles require MFA with 8 single-use recovery codes, and every farm inspection requires an independently approved ticket-bound support grant plus recent step-up and `x-support-reason`. See `docs/implementation/admin-console/AB-04_PLATFORM_RBAC_AUTHORIZATION_REPORT.md` and `ADMIN_RBAC_VERIFICATION.md`. Historical counts and legacy names in this report describe the earlier baseline.
+
 ## 1. Trust Boundaries
 
 Two strictly separated principals share one API:
@@ -30,7 +32,7 @@ Cross-domain token use is rejected (`03-admin-auth-mfa-and-sessions.test.ts`). P
    - 4 single-use recovery codes stored only as SHA-256 hashes.
    - Login issues a 5-minute `admin_mfa_challenge` token that can access **only** `/mfa/enroll` and `/mfa/verify`; protected routes reject it with 403 `MFA_VERIFICATION_REQUIRED`.
    - Successful MFA sets `mfaVerified=true` on the session and issues the 8-hour access token.
-4. **Sessions:** `AdminSession` stores SHA-256 token hash, IP hash, user-agent, expiry, revocation reason. `GET /admin/auth/sessions`, `DELETE /admin/auth/sessions/:sessionId` (self or `admin.staff.manage`), `POST /admin/auth/logout`.
+4. **Sessions:** `AdminSession` stores SHA-256 token hash, IP hash, user-agent, expiry, revocation reason. `GET /admin/auth/sessions`, `DELETE /admin/auth/sessions` (revoke all), `DELETE /admin/auth/sessions/:sessionId` (self or `platform.staff.manage`), `POST /admin/auth/logout`.
 5. **Auth rate limit:** 15 attempts / 15 min per IP in production (60 in test) on all auth/MFA endpoints.
 
 ## 4. Authorization (RBAC)

@@ -3,6 +3,10 @@
 **Phase:** 12B (Production Backend, Admin API and Platform Security)  
 **Date:** 2026-12-18 · **Status:** Backend APIs implemented and verified. Phase 12C wired the Overview dashboard to these live APIs (see `ADMIN_DASHBOARD_INTEGRATION_REPORT.md`); the remaining admin modules are Phase 12D.
 
+> **AB-04 update (2026-12-19):** Admin authorization now uses granular `platform.*` permissions. The shared catalog has since been expanded by AB-06 to 50 permissions. `admin/subscriptions` exposes 4 routes (list, detail, events, update), and `admin/support` uses granular ticket permissions. See `ADMIN_API_CONTRACT.md` and `AB-04_PLATFORM_RBAC_AUTHORIZATION_REPORT.md`.
+
+> **AB-06 update (2026-12-19):** `admin/users` now exposes 9 routes (list, deletion-requests list, deletion decision, detail, verification, sessions list, session revoke, activity, status update) and `admin/farms` exposes 11 routes (list, detail, members, verification, status, activity, support-grant list/request/approve/revoke, support-inspect). New routes enforce granular permissions, masked/field-filtered responses, append-only verification, transactional account deletion, and recent step-up for privileged mutations. See `AB-06_USER_AND_FARM_MANAGEMENT_REPORT.md`.
+
 ## 1. Scope Completed
 
 The Node.js + Express 5 + TypeScript + Prisma 7 + PostgreSQL backend now implements the complete PukurBondhu ecosystem API inside a layered Modular Monolith (`backend/src/`), with strict separation between mobile endpoints (`/api/v1/*`) and administrative endpoints (`/api/v1/admin/*`).
@@ -13,8 +17,8 @@ All 12 admin modules follow the standard `routes → controllers → services �
 |---|---|---|---|
 | `admin/auth` | `/api/v1/admin/auth` | C/S/R/V/D/M | 10 (login, MFA enroll/verify, me, sessions list/revoke-all/revoke-one, logout, step-up, password change) |
 | `admin/dashboard` | `/api/v1/admin/dashboard` | C/S/R/V/D/M | 6 (overview, user-analytics, farm-analytics, subscription-analytics, system-health, recent-activities) |
-| `admin/users` | `/api/v1/admin/users` | C/S/R/V/D/M | 4 (list/search, deletion-requests list, deletion decision, status update) |
-| `admin/farms` | `/api/v1/admin/farms` | C/S/R/V/D | 3 (list/search, support-access grant, reason-gated support-inspect) |
+| `admin/users` | `/api/v1/admin/users` | C/S/R/V/D/M | 9 (list/search, deletion-requests list, deletion decision, detail, verification, sessions list/revoke, activity, status update) |
+| `admin/farms` | `/api/v1/admin/farms` | C/S/R/V/D/M | 11 (list, detail, members, verification, status, activity, support-access grants, reason-gated support-inspect) |
 | `admin/subscriptions` | `/api/v1/admin/subscriptions` | C/S/R/V/D/M | 2 (list, update by farm) |
 | `admin/content` | `/api/v1/admin/content` | C/S/R/V/D/M | 7 (species list/upsert, announcements list/create, campaigns list/create/dispatch) |
 | `admin/support` | `/api/v1/admin/support` | C/S/R/V/D/M | 5 (tickets list/create/detail/update, message reply) |

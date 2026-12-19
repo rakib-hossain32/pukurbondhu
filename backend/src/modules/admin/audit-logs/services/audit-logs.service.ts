@@ -19,7 +19,10 @@ export class AuditLogsService {
     await writeAdminAuditLog(params);
   }
 
-  async searchAuditLogs(query: ListAuditLogsQuery): Promise<{
+  async searchAuditLogs(
+    query: ListAuditLogsQuery,
+    options: { includeDetails?: boolean } = {}
+  ): Promise<{
     logs: AdminAuditLogDto[];
     total: number;
     page: number;
@@ -27,16 +30,19 @@ export class AuditLogsService {
   }> {
     const { total, logs } = await this.repo.searchAuditEntries(query);
     return {
-      logs: logs.map(toAdminAuditLogDto),
+      logs: logs.map((log) => toAdminAuditLogDto(log, options)),
       total,
       page: query.page,
       pageSize: query.pageSize,
     };
   }
 
-  async getRecentAuditLogs(limit: number): Promise<AdminAuditLogDto[]> {
+  async getRecentAuditLogs(
+    limit: number,
+    options: { includeDetails?: boolean } = {}
+  ): Promise<AdminAuditLogDto[]> {
     const records = await this.repo.findRecentAuditEntries(limit);
-    return records.map(toAdminAuditLogDto);
+    return records.map((record) => toAdminAuditLogDto(record, options));
   }
 }
 

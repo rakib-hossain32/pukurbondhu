@@ -57,8 +57,12 @@ export class AdminSupportController {
     next: NextFunction
   ): Promise<void> => {
     try {
+      if (!req.adminUser) {
+        throw new UnauthorizedError();
+      }
       const ticket = await this.service.getTicket(
-        getUuidParam(req, "ticketId")
+        getUuidParam(req, "ticketId"),
+        req.adminUser
       );
       res.status(200).json({ ticket, requestId: req.requestId });
     } catch (err) {

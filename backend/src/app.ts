@@ -7,6 +7,7 @@ import {
 } from "./bootstrap/routes.js";
 import { apiGeneralRateLimiter } from "./common/middleware/rate-limiter.js";
 import { env } from "./config/env.js";
+import { createHealthRouter } from "./modules/health/health.routes.js";
 
 export function createApp() {
   const app = express();
@@ -16,14 +17,9 @@ export function createApp() {
 
   registerGlobalMiddleware(app);
 
-  app.get("/api/v1/health", (req, res) => {
-    res.status(200).json({
-      status: "ok",
-      service: "pukurbondhu-backend",
-      timezone: env.appTimezone,
-      requestId: req.requestId,
-    });
-  });
+  // Health probes are registered before the general API rate limiter so
+  // orchestrators can always reach liveness and readiness endpoints.
+  app.use("/api/v1", createHealthRouter());
 
   app.use("/api/v1", apiGeneralRateLimiter);
 

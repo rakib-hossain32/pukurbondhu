@@ -6,6 +6,8 @@
 
 ---
 
+> **AB-04/AB-05 update (2026-12-19):** Dashboard authorization now uses route-specific `platform.*` permissions with per-domain metric/section filtering and BFF capability flags. Historical 12C integration evidence remains valid for data accuracy; current authorization is in `AB-04_PLATFORM_RBAC_AUTHORIZATION_REPORT.md` and current analytics semantics in `AB-05_ADMIN_ANALYTICS_REPORT.md`.
+
 ## 1. Outcome
 
 - The Overview page (`admin/src/app/(console)/page.tsx`) now renders `PukurBondhuOverview`, a client view backed exclusively by the Next.js server route `GET /api/admin/dashboard`.

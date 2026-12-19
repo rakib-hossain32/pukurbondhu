@@ -39,7 +39,21 @@ export class FarmsService {
             phone: user.phone,
           });
 
-          await this.repo.createTrialSubscriptionRecord(tx, farm.id);
+          const subscription = await this.repo.createTrialSubscriptionRecord(
+            tx,
+            farm.id,
+            farm.currency
+          );
+
+          await this.repo.createSubscriptionEventRecord(tx, {
+            subscriptionId: subscription.id,
+            farmId: farm.id,
+            plan: subscription.plan,
+            status: subscription.status,
+            amount: subscription.monthlyPriceBdt,
+            currency: subscription.currency,
+            reason: "Farm created with trial subscription",
+          });
 
           await this.repo.createFarmAuditEvent(tx, {
             farmId: farm.id,

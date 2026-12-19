@@ -16,6 +16,28 @@ function codeOfBody(response: Awaited<ReturnType<typeof api>>): string {
   return stringOf(objectOf(response.body).code) ?? "";
 }
 
+async function refreshAdminStepUp(
+  h: TestHarness,
+  sessionId: string
+): Promise<void> {
+  await h.prisma.adminSession.update({
+    where: { id: sessionId },
+    data: { stepUpVerifiedAt: new Date() },
+  });
+}
+
+async function refreshAllAdminStepUps(
+  h: TestHarness,
+  admins: FiveAdmins
+): Promise<void> {
+  await h.prisma.adminSession.updateMany({
+    where: {
+      id: { in: Object.values(admins).map((actor) => actor.sessionId) },
+    },
+    data: { stepUpVerifiedAt: new Date() },
+  });
+}
+
 export async function runApiSecurityAudit(params: {
   h: TestHarness;
   admins: FiveAdmins;
@@ -155,6 +177,25 @@ export async function runApiSecurityAudit(params: {
       codeOfBody(inspectWithoutGrant) === "SUPPORT_GRANT_REQUIRED",
   });
 
+  const supportTicketCreate = await api(
+    h.app,
+    "POST",
+    "/api/v1/admin/support/tickets",
+    {
+      token: admins.SUPPORT_AGENT.accessToken,
+      body: {
+        userId: farmerA.userId,
+        farmId: farmerA.farmId,
+        subject: "Phase 12D support grant binding ticket",
+        initialMessage:
+          "Active ticket used to bind time-limited support inspections.",
+        priority: "NORMAL",
+      },
+    }
+  );
+  const supportTicketId =
+    stringOf(objectOf(objectOf(supportTicketCreate.body).ticket).id) ?? "";
+
   // A SUPPORT_AGENT must not be able to self-authorize access.
   const selfGrant = await api(
     h.app,
@@ -164,6 +205,7 @@ export async function runApiSecurityAudit(params: {
       token: admins.SUPPORT_AGENT.accessToken,
       body: {
         targetAdminId: admins.SUPPORT_AGENT.adminAccount.id,
+        ticketId: supportTicketId,
         durationMinutes: 15,
         reason: "Support agent self-granted access during audit",
       },
@@ -180,18 +222,20 @@ export async function runApiSecurityAudit(params: {
     id: "API-04",
     section,
     name: "SUPPORT_AGENT cannot self-grant farm support access",
-    expected: "HTTP 403; only independent SUPER_ADMIN/OPERATIONS_ADMIN approval may grant access",
-    actual: `${describeResponse(selfGrant)} actorIsTarget=${selfGrantRow ? selfGrantRow.grantedByAdminId === selfGrantRow.adminId : "unknown"} grantId=${selfGrantId ?? "none"}`,
-    pass: selfGrant.status === 403,
+    expected: "HTTP 403 ADMIN_PERMISSION_DENIED; SUPPORT_AGENT lacks platform.support.grant.request",
+    actual: `${describeResponse(selfGrant)} ticket=${supportTicketId ? "present" : "missing"} actorIsTarget=${selfGrantRow ? selfGrantRow.requestedByAdminId === selfGrantRow.adminId : "not-created"} grantId=${selfGrantId ?? "none"}`,
+    pass:
+      selfGrant.status === 403 &&
+      codeOfBody(selfGrant) === "ADMIN_PERMISSION_DENIED",
     severity: "Critical",
     evidence: {
       status: selfGrant.status,
       grantId: selfGrantId,
       actorId: admins.SUPPORT_AGENT.adminAccount.id,
       targetAdminId: selfGrantRow?.adminId ?? null,
-      grantedByAdminId: selfGrantRow?.grantedByAdminId ?? null,
+      requestedByAdminId: selfGrantRow?.requestedByAdminId ?? null,
       selfGranted: selfGrantRow
-        ? selfGrantRow.adminId === selfGrantRow.grantedByAdminId
+        ? selfGrantRow.adminId === selfGrantRow.requestedByAdminId
         : false,
     },
   });
@@ -209,9 +253,11 @@ export async function runApiSecurityAudit(params: {
     id: "API-05",
     section,
     name: "Self-granted approval bypasses independent farm authorization",
-    expected: "HTTP 403 when no independently approved grant exists",
+    expected: "HTTP 403 SUPPORT_GRANT_REQUIRED when no independently approved grant exists",
     actual: `${describeResponse(selfGrantedInspect)} ponds=${arrayOf(objectOf(objectOf(selfGrantedInspect.body).farm).ponds).length} policy=${stringOf(objectOf(selfGrantedInspect.body).redactionPolicy) ?? "none"}`,
-    pass: selfGrantedInspect.status === 403,
+    pass:
+      selfGrantedInspect.status === 403 &&
+      codeOfBody(selfGrantedInspect) === "SUPPORT_GRANT_REQUIRED",
     severity: "Critical",
     evidence: {
       status: selfGrantedInspect.status,
@@ -223,12 +269,47 @@ export async function runApiSecurityAudit(params: {
     },
   });
 
-  if (selfGrantId) {
+  // Request a real grant, approve it independently, then simulate expiry.
+  await refreshAdminStepUp(h, admins.OPERATIONS_ADMIN.sessionId);
+  const expiringGrantRequest = await api(
+    h.app,
+    "POST",
+    `/api/v1/admin/farms/${farmerA.farmId}/support-access-grants`,
+    {
+      token: admins.OPERATIONS_ADMIN.accessToken,
+      body: {
+        targetAdminId: admins.SUPPORT_AGENT.adminAccount.id,
+        ticketId: supportTicketId,
+        durationMinutes: 30,
+        reason: "Operations requested grant used for expiry verification",
+      },
+    }
+  );
+  const expiringGrantId =
+    stringOf(objectOf(objectOf(expiringGrantRequest.body).grant).id) ?? "";
+  await refreshAdminStepUp(h, admins.SUPER_ADMIN.sessionId);
+  const expiringGrantApproval = expiringGrantId
+    ? await api(
+        h.app,
+        "POST",
+        `/api/v1/admin/farms/${farmerA.farmId}/support-access-grants/${expiringGrantId}/approve`,
+        {
+          token: admins.SUPER_ADMIN.accessToken,
+          body: {
+            reason: "Independent approval for support expiry verification",
+          },
+        }
+      )
+    : expiringGrantRequest;
+  if (expiringGrantId) {
+    const createdAt = new Date(Date.now() - 3 * 60 * 60 * 1000);
+    const expiresAt = new Date(Date.now() - 60_000);
     await h.prisma.supportAccessGrant.update({
-      where: { id: selfGrantId },
-      data: { expiresAt: new Date(Date.now() - 60_000) },
+      where: { id: expiringGrantId },
+      data: { createdAt, expiresAt },
     });
   }
+  await refreshAdminStepUp(h, admins.SUPPORT_AGENT.sessionId);
   const expiredGrantInspect = await api(
     h.app,
     "GET",
@@ -243,13 +324,22 @@ export async function runApiSecurityAudit(params: {
     section,
     name: "Expired support access grant is rejected",
     expected: "HTTP 403 SUPPORT_GRANT_REQUIRED after expiresAt is in the past",
-    actual: describeResponse(expiredGrantInspect),
+    actual: `request=${describeResponse(expiringGrantRequest)} approve=${describeResponse(expiringGrantApproval)} inspect=${describeResponse(expiredGrantInspect)}`,
     pass:
+      expiringGrantRequest.status === 201 &&
+      expiringGrantApproval.status === 200 &&
       expiredGrantInspect.status === 403 &&
       codeOfBody(expiredGrantInspect) === "SUPPORT_GRANT_REQUIRED",
+    evidence: {
+      requestStatus: expiringGrantRequest.status,
+      approvalStatus: expiringGrantApproval.status,
+      inspectStatus: expiredGrantInspect.status,
+      grantId: expiringGrantId || null,
+    },
   });
 
   // Independent authorization enables a redacted, reason-logged inspection.
+  await refreshAdminStepUp(h, admins.OPERATIONS_ADMIN.sessionId);
   const independentGrant = await api(
     h.app,
     "POST",
@@ -258,11 +348,29 @@ export async function runApiSecurityAudit(params: {
       token: admins.OPERATIONS_ADMIN.accessToken,
       body: {
         targetAdminId: admins.SUPPORT_AGENT.adminAccount.id,
+        ticketId: supportTicketId,
         durationMinutes: 30,
         reason: "Operations approved limited support inspection",
       },
     }
   );
+  const independentGrantId =
+    stringOf(objectOf(objectOf(independentGrant.body).grant).id) ?? "";
+  await refreshAdminStepUp(h, admins.SUPER_ADMIN.sessionId);
+  const independentApproval = independentGrantId
+    ? await api(
+        h.app,
+        "POST",
+        `/api/v1/admin/farms/${farmerA.farmId}/support-access-grants/${independentGrantId}/approve`,
+        {
+          token: admins.SUPER_ADMIN.accessToken,
+          body: {
+            reason: "Independent approval for redacted support inspection",
+          },
+        }
+      )
+    : independentGrant;
+  await refreshAdminStepUp(h, admins.SUPPORT_AGENT.sessionId);
   const approvedInspect = await api(
     h.app,
     "GET",
@@ -277,10 +385,11 @@ export async function runApiSecurityAudit(params: {
     id: "API-07",
     section,
     name: "Independently approved support inspection is redacted and logged",
-    expected: "Grant 201, inspect 200, FINANCE_AND_OWNER_PII_REDACTED, no owner phone or finance fields",
-    actual: `grant=${describeResponse(independentGrant)}; inspect=${describeResponse(approvedInspect)}; policy=${stringOf(objectOf(approvedInspect.body).redactionPolicy) ?? "none"}`,
+    expected: "Request 201 PENDING, independent approval 200 APPROVED, inspect 200 FINANCE_AND_OWNER_PII_REDACTED, no owner phone or finance fields",
+    actual: `request=${describeResponse(independentGrant)} approve=${describeResponse(independentApproval)}; inspect=${describeResponse(approvedInspect)}; policy=${stringOf(objectOf(approvedInspect.body).redactionPolicy) ?? "none"}`,
     pass:
       independentGrant.status === 201 &&
+      independentApproval.status === 200 &&
       approvedInspect.status === 200 &&
       stringOf(objectOf(approvedInspect.body).redactionPolicy) ===
         "FINANCE_AND_OWNER_PII_REDACTED" &&
@@ -294,6 +403,7 @@ export async function runApiSecurityAudit(params: {
       ]),
   });
 
+  await refreshAdminStepUp(h, admins.OPERATIONS_ADMIN.sessionId);
   const missingReason = await api(
     h.app,
     "GET",
@@ -315,6 +425,7 @@ export async function runApiSecurityAudit(params: {
   });
 
   // IDOR and invalid identifier handling.
+  await refreshAllAdminStepUps(h, admins);
   const randomUuid = crypto.randomUUID();
   const missingCampaign = await api(
     h.app,
@@ -562,6 +673,7 @@ export async function runApiSecurityAudit(params: {
   });
 
   // Malformed and invalid payloads.
+  await refreshAllAdminStepUps(h, admins);
   const malformedJson = await api(
     h.app,
     "POST",
@@ -658,6 +770,7 @@ export async function runApiSecurityAudit(params: {
   });
 
   // Repeated campaign dispatch duplicates side effects.
+  await refreshAdminStepUp(h, admins.CONTENT_MANAGER.sessionId);
   const activeUserCount = await h.prisma.user.count({
     where: { status: "ACTIVE" },
   });
@@ -887,11 +1000,12 @@ export async function runApiSecurityAudit(params: {
     id: "API-25",
     section,
     name: "Support grant, inspection and denial events are audit-logged",
-    expected: "SUPPORT_ACCESS_GRANTED, FARM_SUPPORT_INSPECT and FARM_SUPPORT_INSPECT_DENIED rows with actor/reason/requestId/ipHash",
+    expected: "SUPPORT_ACCESS_REQUESTED, SUPPORT_ACCESS_APPROVED, FARM_SUPPORT_INSPECT and FARM_SUPPORT_INSPECT_DENIED rows with actor/reason/requestId/ipHash",
     actual: `HTTP ${farmAuditRead.status} actions=${JSON.stringify(actionCounts)} auditFieldsComplete=${auditFieldsComplete}`,
     pass:
       farmAuditRead.status === 200 &&
-      (actionCounts.SUPPORT_ACCESS_GRANTED ?? 0) >= 2 &&
+      (actionCounts.SUPPORT_ACCESS_REQUESTED ?? 0) >= 2 &&
+      (actionCounts.SUPPORT_ACCESS_APPROVED ?? 0) >= 2 &&
       (actionCounts.FARM_SUPPORT_INSPECT ?? 0) >= 1 &&
       (actionCounts.FARM_SUPPORT_INSPECT_DENIED ?? 0) >= 2 &&
       auditFieldsComplete,

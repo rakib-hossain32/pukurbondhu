@@ -44,13 +44,15 @@ function statusVariant(
 export function RecentFarmSignups({
 	farms,
 	total,
-	canViewFarms = true,
+	canViewFarms = false,
+	canViewPlan = false,
 	className,
 	...props
 }: ComponentProps<typeof Card> & {
 	farms: readonly RecentFarmRow[];
 	total: number;
 	canViewFarms?: boolean;
+	canViewPlan?: boolean;
 }) {
 	return (
 		<Card
@@ -84,7 +86,9 @@ export function RecentFarmSignups({
 								<TableHead className="pl-4">Farm</TableHead>
 								<TableHead className="hidden sm:table-cell">District</TableHead>
 								<TableHead className="text-right">Ponds</TableHead>
-								<TableHead className="text-right">Plan</TableHead>
+								{canViewPlan ? (
+									<TableHead className="text-right">Plan</TableHead>
+								) : null}
 								<TableHead className="pr-4 text-right">Status</TableHead>
 							</TableRow>
 						</TableHeader>
@@ -106,9 +110,11 @@ export function RecentFarmSignups({
 									<TableCell className="text-right font-medium text-sm tabular-nums">
 										{farm.pondCount}
 									</TableCell>
-									<TableCell className="text-right text-muted-foreground text-sm">
-										{farm.plan ?? "—"}
-									</TableCell>
+									{canViewPlan ? (
+										<TableCell className="text-right text-muted-foreground text-sm">
+											{farm.plan ?? "—"}
+										</TableCell>
+									) : null}
 									<TableCell className="pr-4 text-right">
 										<Badge variant={statusVariant(farm.status)}>
 											{farm.status}

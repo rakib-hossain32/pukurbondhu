@@ -1,6 +1,8 @@
 import type { AuditResult, Prisma } from "../../../generated/prisma/client.js";
 import { getPrisma } from "../prisma-client.js";
 
+export type AdminAuditWriteClient = Pick<Prisma.TransactionClient, "adminAuditLog">;
+
 export interface CreateAdminAuditEntryData {
   adminId: string | null;
   action: string;
@@ -15,8 +17,11 @@ export interface CreateAdminAuditEntryData {
 }
 
 export class AdminAuditRepository {
-  createEntry(data: CreateAdminAuditEntryData) {
-    return getPrisma().adminAuditLog.create({ data });
+  createEntry(
+    data: CreateAdminAuditEntryData,
+    client: AdminAuditWriteClient = getPrisma()
+  ) {
+    return client.adminAuditLog.create({ data });
   }
 }
 

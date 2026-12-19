@@ -34,7 +34,10 @@ export class AdminStaffRepository {
   }
 
   findRoleByCode(code: AdminRoleCode) {
-    return getPrisma().adminRole.findUnique({ where: { code } });
+    return getPrisma().adminRole.findUnique({
+      where: { code },
+      include: { permissions: { include: { permission: true } } },
+    });
   }
 
   findStaffByIdWithRole(adminId: string) {

@@ -10,6 +10,13 @@ import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
 import { StatusIndicator } from "@/components/data-display/indicator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "@/components/ui/card";
 import type { DashboardViewModel } from "@/lib/server/dashboard-types";
 import { formatCurrency, formatInteger } from "@/lib/formater";
 import type { KpiStat } from "@/types/admin";
@@ -60,7 +67,9 @@ function parseRangeParam(raw: string | null): DashboardRangeDays {
 		: 30;
 }
 
-function healthToneFromApi(health: DashboardViewModel["health"]): {
+function healthToneFromApi(
+	health: NonNullable<DashboardViewModel["health"]>
+): {
 	apiTone: HealthTone;
 	systemTone: PlatformHealthTone;
 	errorRatePct: number | null;
@@ -82,6 +91,31 @@ function externalProviderTone(
 	status: "CONFIGURED" | "NOT_CONFIGURED"
 ): PlatformHealthTone {
 	return status === "CONFIGURED" ? "healthy" : "not_configured";
+}
+
+function PermissionNotice({
+	title,
+	description,
+	className,
+}: {
+	title: string;
+	description: string;
+	className?: string;
+}) {
+	return (
+		<Card className={`shadow-none dark:ring-0 ${className ?? ""}`}>
+			<CardHeader>
+				<CardTitle>{title}</CardTitle>
+				<CardDescription>{description}</CardDescription>
+			</CardHeader>
+			<CardContent>
+				<p className="text-muted-foreground text-sm">
+					Access is restricted by your administrator role. Restricted backend
+					endpoints were not requested.
+				</p>
+			</CardContent>
+		</Card>
+	);
 }
 
 export function PukurBondhuOverview() {
@@ -181,18 +215,18 @@ export function PukurBondhuOverview() {
 		URL.revokeObjectURL(url);
 	};
 
-	const canExport = Boolean(
-		admin?.permissions.includes("admin.dashboard.read")
-	);
-	const canViewFarms = Boolean(
-		admin?.permissions.includes("admin.farms.read")
+	const permissions = admin?.permissions ?? [];
+	const canExport = permissions.includes("platform.dashboard.read");
+	const canViewSupportTickets = permissions.includes(
+		"platform.support.tickets.read"
 	);
 
 	const kpis: readonly KpiStat[] = useMemo(() => {
-		if (!data) return [];
+		if (!data || !data.capabilities.overview) return [];
 		const m = data.metrics;
-		return [
-			{
+		const stats: KpiStat[] = [];
+		if (m.registeredUsers !== undefined) {
+			stats.push({
 				id: "registered-users",
 				label: "Registered Users",
 				value: formatInteger(m.registeredUsers),
@@ -200,8 +234,10 @@ export function PukurBondhuOverview() {
 				footnote: "All roles (non-deleted)",
 				lowerIsBetter: false,
 				badge: "Live",
-			},
-			{
+			});
+		}
+		if (m.dailyActiveUsers !== undefined) {
+			stats.push({
 				id: "active-users",
 				label: "Active Users (24h)",
 				value: formatInteger(m.dailyActiveUsers),
@@ -209,8 +245,10 @@ export function PukurBondhuOverview() {
 				footnote: "Active in last 24h",
 				lowerIsBetter: false,
 				badge: "Live",
-			},
-			{
+			});
+		}
+		if (m.activeFarms !== undefined) {
+			stats.push({
 				id: "active-farms",
 				label: "Active Farms",
 				value: formatInteger(m.activeFarms),
@@ -218,26 +256,32 @@ export function PukurBondhuOverview() {
 				footnote: "Status ACTIVE",
 				lowerIsBetter: false,
 				badge: "Live",
-			},
-			{
+			});
+		}
+		if (m.registeredPonds !== undefined) {
+			stats.push({
 				id: "registered-ponds",
 				label: "Total Ponds",
 				value: formatInteger(m.registeredPonds),
 				delta: null,
-				footnote: `${formatInteger(m.activeCultureCycles)} active cycles`,
+				footnote: `${formatInteger(m.activeCultureCycles ?? 0)} active cycles`,
 				lowerIsBetter: false,
 				badge: "Live",
-			},
-			{
+			});
+		}
+		if (m.activeSubscriptions !== undefined) {
+			stats.push({
 				id: "active-subscriptions",
 				label: "Active Subscriptions",
 				value: formatInteger(m.activeSubscriptions),
 				delta: null,
-				footnote: `${formatInteger(m.trialSubscriptions)} trialing`,
+				footnote: `${formatInteger(m.trialSubscriptions ?? 0)} trialing`,
 				lowerIsBetter: false,
 				badge: "Live",
-			},
-			{
+			});
+		}
+		if (m.newRegistrations !== undefined) {
+			stats.push({
 				id: "new-registrations",
 				label: "New Registrations",
 				value: formatInteger(m.newRegistrations),
@@ -245,8 +289,10 @@ export function PukurBondhuOverview() {
 				footnote: `Within ${data.rangeDays}-day window`,
 				lowerIsBetter: false,
 				badge: "Live",
-			},
-			{
+			});
+		}
+		if (m.monthlyActiveUsers !== undefined) {
+			stats.push({
 				id: "monthly-active-users",
 				label: "Monthly Active Users",
 				value: formatInteger(m.monthlyActiveUsers),
@@ -254,8 +300,10 @@ export function PukurBondhuOverview() {
 				footnote: "Active in last 30 days",
 				lowerIsBetter: false,
 				badge: "Live",
-			},
-			{
+			});
+		}
+		if (data.capabilities.subscriptionAnalytics && data.subscription) {
+			stats.push({
 				id: "mrr",
 				label: "Monthly Recurring Revenue",
 				value: formatCurrency(data.subscription.activeMrrBdt),
@@ -263,8 +311,9 @@ export function PukurBondhuOverview() {
 				footnote: `From ${formatInteger(data.subscription.totalSubscriptions)} subscriptions`,
 				lowerIsBetter: false,
 				badge: "Live",
-			},
-		];
+			});
+		}
+		return stats;
 	}, [data]);
 
 	const activeUserSeries = useMemo(
@@ -278,7 +327,7 @@ export function PukurBondhuOverview() {
 	);
 
 	const healthItems: readonly PlatformHealthItem[] = useMemo(() => {
-		if (!data) return [];
+		if (!data || !data.capabilities.monitoring || !data.health) return [];
 		const h = data.health;
 		const { systemTone: overallTone, errorRatePct } = healthToneFromApi(h);
 		const overallLabel =
@@ -388,7 +437,7 @@ export function PukurBondhuOverview() {
 
 	const recentFarms: readonly RecentFarmRow[] = useMemo(
 		() =>
-			(data?.recentFarms ?? []).map((farm) => ({
+			(data?.capabilities.farms ? data.recentFarms : []).map((farm) => ({
 				id: farm.id,
 				nameBn: farm.nameBn,
 				nameEn: farm.nameEn,
@@ -404,7 +453,7 @@ export function PukurBondhuOverview() {
 
 	const activities: readonly AuditActivityItem[] = useMemo(
 		() =>
-			(data?.activities ?? []).map((activity) => ({
+			(data?.capabilities.audit ? data.activities : []).map((activity) => ({
 				id: activity.id,
 				action: activity.action,
 				targetType: activity.targetType,
@@ -448,11 +497,35 @@ export function PukurBondhuOverview() {
 		return <DashboardSkeleton />;
 	}
 
-	const { apiTone, errorRatePct, systemTone } = healthToneFromApi(data.health);
+	const healthState = data.health ? healthToneFromApi(data.health) : null;
+	const apiTone = healthState?.apiTone ?? "unknown";
+	const errorRatePct = healthState?.errorRatePct ?? null;
+	const systemTone = healthState?.systemTone ?? "unknown";
+	const hasHealth = Boolean(data.capabilities.monitoring && data.health);
+	const overallBadgeLabel = hasHealth
+		? systemTone === "healthy"
+			? "Live"
+			: systemTone === "degraded"
+				? "Degraded"
+				: systemTone === "critical"
+					? "Critical"
+					: "Unknown"
+		: "Scoped";
 
-	const overallSubtitle = data.isEmpty
-		? "পুকুরবন্ধু অপারেশনস — no platform records exist yet; metrics will appear as farmers onboard."
-		: `পুকুরবন্ধু অপারেশনস — live PostgreSQL aggregates for the last ${data.rangeDays} days (${data.health.database.status.toLowerCase()} DB, ${data.health.api.sampleCount} API samples in the last hour).`;
+	const overallSubtitle = !data.capabilities.overview
+		? "Your administrator role receives a permission-scoped dashboard. Restricted sections were not requested from the backend."
+		: data.isEmpty
+			? "No platform records exist yet; metrics will appear as farmers onboard."
+			: `Live PostgreSQL aggregates for the last ${data.rangeDays} days${hasHealth && data.health ? ` (${data.health.database.status.toLowerCase()} DB, ${data.health.api.sampleCount} API samples in the last hour)` : ""}.`;
+
+	const restrictedSections: string[] = [];
+	if (!data.capabilities.overview) restrictedSections.push("Overview metrics");
+	if (!data.capabilities.userAnalytics) restrictedSections.push("User analytics");
+	if (!data.capabilities.farmAnalytics) restrictedSections.push("Farm analytics");
+	if (!data.capabilities.subscriptionAnalytics) {
+		restrictedSections.push("Subscription analytics");
+	}
+	if (!data.capabilities.monitoring) restrictedSections.push("System health");
 
 	return (
 		<div className="flex flex-col gap-4">
@@ -473,28 +546,32 @@ export function PukurBondhuOverview() {
 						</h1>
 						<Badge className="gap-1.5 font-normal" variant="secondary">
 							<StatusIndicator
-								color={systemTone === "healthy" ? "emerald" : systemTone === "critical" ? "rose" : "amber"}
-								pulse={systemTone === "degraded"}
+								color={
+									!hasHealth
+										? "sky"
+										: systemTone === "healthy"
+											? "emerald"
+											: systemTone === "critical"
+												? "rose"
+												: "amber"
+								}
+								pulse={hasHealth && systemTone === "degraded"}
 							/>
-							{systemTone === "healthy"
-								? "Live"
-								: systemTone === "degraded"
-									? "Degraded"
-									: systemTone === "critical"
-										? "Critical"
-										: "Unknown"}
+							{overallBadgeLabel}
 						</Badge>
 					</div>
 					<p className="text-pretty text-muted-foreground text-xs sm:text-sm">
 						{overallSubtitle}
 					</p>
 				</div>
-				<Button asChild className="w-fit shrink-0" size="sm" variant="outline">
-					<Link href="/support">
-						Support Tickets
-						<ArrowRightIcon aria-hidden="true" data-icon="inline-end" />
-					</Link>
-				</Button>
+				{canViewSupportTickets ? (
+					<Button asChild className="w-fit shrink-0" size="sm" variant="outline">
+						<Link href="/support">
+							Support Tickets
+							<ArrowRightIcon aria-hidden="true" data-icon="inline-end" />
+						</Link>
+					</Button>
+				) : null}
 			</div>
 
 			<DashboardToolbar
@@ -507,7 +584,7 @@ export function PukurBondhuOverview() {
 				rangeDays={rangeDays}
 			/>
 
-			{data.isEmpty ? (
+			{data.capabilities.overview && data.isEmpty ? (
 				<div className="rounded-lg border border-dashed bg-muted/40 px-4 py-3 text-muted-foreground text-sm">
 					No users, farms, ponds or subscriptions exist in the database yet.
 					Figures below are zero until real records are created.
@@ -515,45 +592,87 @@ export function PukurBondhuOverview() {
 			) : null}
 
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-				<DashboardStats stats={kpis} />
+				{restrictedSections.length > 0 ? (
+					<PermissionNotice
+						className="md:col-span-2 lg:col-span-4"
+						description={`Not available to your role: ${restrictedSections.join(", ")}.`}
+						title="Permission-scoped dashboard"
+					/>
+				) : null}
 
-				<ActiveUsersChart
-					dauToday={data.metrics.dailyActiveUsers}
-					mauCurrent={data.metrics.monthlyActiveUsers}
-					rangeDays={data.rangeDays}
-					rows={activeUserSeries}
-				/>
-				<SubscriptionMixChart
-					activeMrrBdt={data.subscription.activeMrrBdt}
-					byPlan={data.subscription.byPlan}
-					currency={data.subscription.currency}
-					totalSubscriptions={data.subscription.totalSubscriptions}
-				/>
+				{kpis.length > 0 ? (
+					<DashboardStats stats={kpis} />
+				) : data.capabilities.overview ? (
+					<div className="flex min-h-24 items-center justify-center rounded-lg border border-dashed bg-muted/40 px-4 text-center text-muted-foreground text-sm md:col-span-2 lg:col-span-4">
+						No overview metrics are available for your role.
+					</div>
+				) : null}
 
-				<FarmGrowthChart
-					rangeDays={data.rangeDays}
-					rows={data.farmRegistrations}
-				/>
-				<ApiErrorHealthChart
-					errorRatePct={errorRatePct}
-					sampleCount={data.health.api.sampleCount}
-					tone={apiTone}
-				/>
+				{data.capabilities.userAnalytics && data.userAnalytics ? (
+					<ActiveUsersChart
+						dauToday={data.metrics.dailyActiveUsers ?? 0}
+						mauCurrent={data.metrics.monthlyActiveUsers ?? 0}
+						rangeDays={data.rangeDays}
+						rows={activeUserSeries}
+					/>
+				) : null}
+				{data.capabilities.subscriptionAnalytics && data.subscription ? (
+					<SubscriptionMixChart
+						activeMrrBdt={data.subscription.activeMrrBdt}
+						byPlan={data.subscription.byPlan}
+						currency={data.subscription.currency ?? "BDT"}
+						totalSubscriptions={data.subscription.totalSubscriptions}
+					/>
+				) : null}
 
-				<PlatformHealthList
-					badgeLabel={systemTone === "healthy" ? "Healthy" : systemTone === "unknown" ? "Unknown" : systemTone === "degraded" ? "Degraded" : "Critical"}
-					items={healthItems}
-				/>
+				{data.capabilities.farmAnalytics && data.farmRegistrations ? (
+					<FarmGrowthChart
+						rangeDays={data.rangeDays}
+						rows={data.farmRegistrations}
+					/>
+				) : null}
+				{hasHealth && data.health ? (
+					<>
+						<ApiErrorHealthChart
+							errorRatePct={errorRatePct}
+							sampleCount={data.health.api.sampleCount}
+							tone={apiTone}
+						/>
+
+						<PlatformHealthList
+							badgeLabel={
+								systemTone === "healthy"
+									? "Healthy"
+									: systemTone === "unknown"
+										? "Unknown"
+										: systemTone === "degraded"
+											? "Degraded"
+											: "Critical"
+							}
+							items={healthItems}
+						/>
+					</>
+				) : null}
 				<RecentFarmSignups
-					canViewFarms={canViewFarms}
+					canViewFarms={data.capabilities.farms}
+					canViewPlan={
+						data.capabilities.farms && data.capabilities.subscriptions
+					}
 					farms={recentFarms}
-					total={data.recentFarmsTotal}
+					total={data.capabilities.farms ? data.recentFarmsTotal : 0}
 				/>
-				<ActivityFeed
-					description="Live audit ledger entries from the PukurBondhu backend."
-					items={activities}
-					title="Recent administrative activities"
-				/>
+				{data.capabilities.audit ? (
+					<ActivityFeed
+						description="Live audit ledger entries from the PukurBondhu backend."
+						items={activities}
+						title="Recent administrative activities"
+					/>
+				) : (
+					<PermissionNotice
+						description="Recent administrative activities require platform.audit.read."
+						title="Recent administrative activities"
+					/>
+				)}
 			</div>
 		</div>
 	);

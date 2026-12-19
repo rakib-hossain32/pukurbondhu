@@ -141,6 +141,56 @@ enum SubscriptionStatus {
   EXPIRED
 }
 
+enum BillingInterval {
+  MONTHLY
+  YEARLY
+}
+
+enum BillingPeriodStatus {
+  OPEN
+  INVOICED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  VOID
+}
+
+enum InvoiceStatus {
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  VOID
+}
+
+enum PaymentAttemptStatus {
+  INITIATED
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELED
+}
+
+enum BillingEvidenceType {
+  MANUAL_VERIFICATION
+  PROVIDER_EVENT
+  RECONCILIATION
+}
+
+enum RefundStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXECUTED
+}
+
+enum ProviderEventStatus {
+  UNPROCESSED
+  MATCHED
+  MISMATCH
+  IGNORED
+}
+
 // ---------------------------------------------------------------------------
 // Admin & Governance Enums (Phase 12B)
 // ---------------------------------------------------------------------------
@@ -193,6 +243,13 @@ enum SupportSenderType {
   SYSTEM
 }
 
+enum SupportAccessGrantStatus {
+  PENDING
+  APPROVED
+  REVOKED
+  EXPIRED
+}
+
 enum CampaignStatus {
   DRAFT
   SCHEDULED
@@ -211,6 +268,16 @@ enum BackupStatus {
   VERIFIED
   FAILED
   NOT_CONFIGURED
+}
+
+enum PlatformVerificationTarget {
+  USER
+  FARM
+}
+
+enum PlatformVerificationDecision {
+  VERIFIED
+  REJECTED
 }
 
 // ---------------------------------------------------------------------------
@@ -244,6 +311,8 @@ model User {
 
   @@index([status, createdAt])
   @@index([lastActiveAt])
+  @@index([status, lastActiveAt])
+  @@index([createdAt])
   @@map("users")
 }
 
@@ -275,6 +344,7 @@ model UserSession {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, revokedAt])
+  @@index([lastSeenAt])
   @@map("user_sessions")
 }
 
@@ -318,12 +388,19 @@ model Farm {
   syncOperations     SyncOperation[]
   attachments        Attachment[]
   subscription       Subscription?
+  subscriptionEvents SubscriptionEvent[]
+  billingPeriods     BillingPeriod[]
+  invoices           Invoice[]
+  paymentAttempts    PaymentAttempt[]
+  billingPayments    BillingPayment[]
+  refundRequests     RefundRequest[]
   supportTickets     SupportTicket[]
   supportAccessGrants SupportAccessGrant[]
 
   @@index([ownerUserId, status])
   @@index([districtBn, status])
   @@index([createdAt])
+  @@index([status, createdAt])
   @@map("farms")
 }
 
@@ -427,6 +504,7 @@ model Pond {
 
   @@index([farmId, status])
   @@index([createdAt])
+  @@index([status])
   @@map("ponds")
 }
 
@@ -465,6 +543,7 @@ model CultureCycle {
 
   @@index([farmId, status])
   @@index([pondId, status])
+  @@index([status])
   @@map("culture_cycles")
 }
 
@@ -902,6 +981,7 @@ model Notification {
   campaign NotificationCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
 
   @@index([userId, readAt, createdAt])
+  @@index([createdAt])
   @@map("notifications")
 }
 
@@ -988,6 +1068,7 @@ model Subscription {
   farmId           String             @unique @db.Uuid
   plan             SubscriptionPlan   @default(FREE)
   status           SubscriptionStatus @default(TRIALING)
+  currency         String             @default("BDT") @db.VarChar(3)
   startAt          DateTime           @default(now())
   endAt            DateTime?
   storeProvider    String             @default("LOCAL_MANUAL")
@@ -1000,9 +1081,17 @@ model Subscription {
 
   farm           Farm          @relation(fields: [farmId], references: [id], onDelete: Cascade)
   updatedByAdmin AdminAccount? @relation(fields: [updatedByAdminId], references: [id], onDelete: SetNull)
+  events             SubscriptionEvent[]
+  billingPeriods     BillingPeriod[]
+  invoices           Invoice[]
+  paymentAttempts    PaymentAttempt[]
+  billingPayments    BillingPayment[]
+  refundRequests     RefundRequest[]
 
   @@index([plan, status])
   @@index([endAt])
+  @@index([status])
+  @@index([currency, status])
   @@map("subscriptions")
 }
 
@@ -1069,7 +1158,9 @@ model AdminAccount {
   assignedTickets       SupportTicket[]          @relation("TicketAssignee")
   supportMessages       SupportTicketMessage[]   @relation("TicketAdminSender")
   supportGrants         SupportAccessGrant[]     @relation("SupportGrantTargetAdmin")
-  grantedSupportGrants  SupportAccessGrant[]     @relation("SupportGrantIssuer")
+  requestedSupportGrants SupportAccessGrant[]    @relation("SupportGrantRequester")
+  approvedSupportGrants SupportAccessGrant[]     @relation("SupportGrantApprover")
+  revokedSupportGrants  SupportAccessGrant[]     @relation("SupportGrantRevoker")
   updatedSpecies        Species[]
   updatedSubscriptions  Subscription[]
   announcements         Announcement[]
@@ -1078,6 +1169,16 @@ model AdminAccount {
   updatedConfigs        AppConfiguration[]
   reviewedDeletions     AccountDeletionRequest[]
   initiatedBackups      BackupRecord[]
+  createdPlanPrices     BillingPlanPrice[]       @relation("PlanPriceCreator")
+  subscriptionEvents    SubscriptionEvent[]      @relation("SubscriptionEventActor")
+  createdInvoices       Invoice[]                @relation("InvoiceCreator")
+  requestedPaymentAttempts PaymentAttempt[]      @relation("PaymentAttemptRequester")
+  verifiedBillingPayments BillingPayment[]       @relation("BillingPaymentVerifier")
+  requestedRefunds      RefundRequest[]          @relation("RefundRequester")
+  reviewedRefunds       RefundRequest[]          @relation("RefundReviewer")
+  executedRefunds       RefundRequest[]          @relation("RefundExecutor")
+  processedProviderEvents BillingProviderEvent[] @relation("ProviderEventProcessor")
+  verificationRecords   PlatformVerificationRecord[] @relation("PlatformVerificationReviewer")
 
   @@index([status, roleId])
   @@map("admin_accounts")
@@ -1138,6 +1239,7 @@ model AdminAuditLog {
   @@index([adminId, createdAt])
   @@index([action, createdAt])
   @@index([targetType, targetId])
+  @@index([createdAt])
   @@map("admin_audit_logs")
 }
 
@@ -1167,6 +1269,8 @@ model SupportTicket {
 
   @@index([status, priority, createdAt])
   @@index([assignedAdminId, status])
+  @@index([status, createdAt])
+  @@index([createdAt])
   @@map("support_tickets")
 }
 
@@ -1189,22 +1293,33 @@ model SupportTicketMessage {
 }
 
 model SupportAccessGrant {
-  id               String    @id @default(uuid()) @db.Uuid
-  adminId          String    @db.Uuid
-  farmId           String    @db.Uuid
-  ticketId         String?   @db.Uuid
-  reason           String
-  grantedByAdminId String    @db.Uuid
-  expiresAt        DateTime
-  revokedAt        DateTime?
-  createdAt        DateTime  @default(now())
+  id                 String                    @id @default(uuid()) @db.Uuid
+  adminId            String                    @db.Uuid
+  farmId             String                    @db.Uuid
+  ticketId           String?                   @db.Uuid
+  reason             String
+  requestedByAdminId String                    @db.Uuid
+  approvedByAdminId  String?                   @db.Uuid
+  revokedByAdminId   String?                   @db.Uuid
+  status             SupportAccessGrantStatus  @default(PENDING)
+  expiresAt          DateTime
+  approvedAt         DateTime?
+  revokedAt          DateTime?
+  approvalReason     String?
+  revocationReason   String?
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
 
-  admin          AdminAccount   @relation("SupportGrantTargetAdmin", fields: [adminId], references: [id], onDelete: Cascade)
-  farm           Farm           @relation(fields: [farmId], references: [id], onDelete: Cascade)
-  ticket         SupportTicket? @relation(fields: [ticketId], references: [id], onDelete: SetNull)
-  grantedByAdmin AdminAccount   @relation("SupportGrantIssuer", fields: [grantedByAdminId], references: [id])
+  admin            AdminAccount   @relation("SupportGrantTargetAdmin", fields: [adminId], references: [id], onDelete: Cascade)
+  farm             Farm           @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  ticket           SupportTicket? @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  requestedByAdmin AdminAccount   @relation("SupportGrantRequester", fields: [requestedByAdminId], references: [id], onDelete: Restrict)
+  approvedByAdmin  AdminAccount?  @relation("SupportGrantApprover", fields: [approvedByAdminId], references: [id], onDelete: SetNull)
+  revokedByAdmin   AdminAccount?  @relation("SupportGrantRevoker", fields: [revokedByAdminId], references: [id], onDelete: SetNull)
 
-  @@index([adminId, farmId, expiresAt])
+  @@index([adminId, farmId, status, expiresAt])
+  @@index([farmId, status])
+  @@index([ticketId, status])
   @@map("support_access_grants")
 }
 
@@ -1251,6 +1366,7 @@ model NotificationCampaign {
   notifications  Notification[]
 
   @@index([status, createdAt])
+  @@index([createdAt])
   @@map("notification_campaigns")
 }
 
@@ -1307,6 +1423,23 @@ model AccountDeletionRequest {
   @@map("account_deletion_requests")
 }
 
+model PlatformVerificationRecord {
+  id                 String                       @id @default(uuid()) @db.Uuid
+  targetType         PlatformVerificationTarget
+  targetId           String                       @db.Uuid
+  decision           PlatformVerificationDecision
+  evidenceReference  String                       @db.VarChar(500)
+  reason             String                       @db.VarChar(400)
+  verifiedByAdminId  String?                      @db.Uuid
+  createdAt          DateTime                     @default(now())
+
+  verifiedByAdmin AdminAccount? @relation("PlatformVerificationReviewer", fields: [verifiedByAdminId], references: [id], onDelete: SetNull)
+
+  @@index([targetType, targetId, createdAt])
+  @@index([decision, createdAt])
+  @@map("platform_verification_records")
+}
+
 model ApiRequestMetricLog {
   id          String   @id @default(uuid()) @db.Uuid
   routeGroup  String
@@ -1337,5 +1470,257 @@ model BackupRecord {
   initiatedByAdmin AdminAccount? @relation(fields: [initiatedByAdminId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
+  @@index([createdAt])
   @@map("backup_records")
+}
+
+// ---------------------------------------------------------------------------
+// AB-07 Platform Subscription & Billing Domain
+// ---------------------------------------------------------------------------
+
+model BillingPlan {
+  id           String           @id @default(uuid()) @db.Uuid
+  code         SubscriptionPlan @unique
+  name         String
+  description  String           @default("")
+  isActive     Boolean          @default(true)
+  entitlements Json             @default("{}")
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  prices BillingPlanPrice[]
+
+  @@map("billing_plans")
+}
+
+model BillingPlanPrice {
+  id               String          @id @default(uuid()) @db.Uuid
+  planId           String          @db.Uuid
+  currency         String          @db.VarChar(3)
+  amount           Decimal         @db.Decimal(14, 2)
+  billingInterval  BillingInterval @default(MONTHLY)
+  effectiveFrom    DateTime
+  createdByAdminId String?         @db.Uuid
+  createdAt        DateTime        @default(now())
+
+  plan      BillingPlan   @relation(fields: [planId], references: [id], onDelete: Restrict)
+  createdBy AdminAccount? @relation("PlanPriceCreator", fields: [createdByAdminId], references: [id], onDelete: SetNull)
+
+  @@unique([planId, currency, billingInterval, effectiveFrom])
+  @@index([planId, currency])
+  @@map("billing_plan_prices")
+}
+
+model SubscriptionEvent {
+  id             String              @id @default(uuid()) @db.Uuid
+  subscriptionId String              @db.Uuid
+  farmId         String              @db.Uuid
+  eventType      String
+  fromPlan       SubscriptionPlan?
+  toPlan         SubscriptionPlan?
+  fromStatus     SubscriptionStatus?
+  toStatus       SubscriptionStatus?
+  fromAmount     Decimal?            @db.Decimal(14, 2)
+  toAmount       Decimal?            @db.Decimal(14, 2)
+  currency       String?             @db.VarChar(3)
+  actorAdminId   String?             @db.Uuid
+  reason         String
+  metadata       Json?
+  createdAt      DateTime            @default(now())
+
+  subscription Subscription  @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  farm         Farm          @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  actorAdmin   AdminAccount? @relation("SubscriptionEventActor", fields: [actorAdminId], references: [id], onDelete: SetNull)
+
+  @@index([subscriptionId, createdAt])
+  @@index([farmId, createdAt])
+  @@map("subscription_events")
+}
+
+model BillingPeriod {
+  id             String              @id @default(uuid()) @db.Uuid
+  subscriptionId String              @db.Uuid
+  farmId         String              @db.Uuid
+  periodStart    DateTime
+  periodEnd      DateTime
+  currency       String              @db.VarChar(3)
+  amountDue      Decimal             @db.Decimal(14, 2)
+  status         BillingPeriodStatus @default(OPEN)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  farm         Farm         @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  invoice      Invoice?
+
+  @@unique([subscriptionId, periodStart, periodEnd])
+  @@index([farmId, periodStart])
+  @@index([status, periodEnd])
+  @@map("billing_periods")
+}
+
+model Invoice {
+  id               String        @id @default(uuid()) @db.Uuid
+  invoiceNumber    String        @unique
+  subscriptionId   String        @db.Uuid
+  farmId           String        @db.Uuid
+  billingPeriodId  String?       @unique @db.Uuid
+  status           InvoiceStatus @default(ISSUED)
+  currency         String        @db.VarChar(3)
+  totalAmount      Decimal       @db.Decimal(14, 2)
+  amountPaid       Decimal       @default(0) @db.Decimal(14, 2)
+  amountRefunded   Decimal       @default(0) @db.Decimal(14, 2)
+  issuedAt         DateTime?
+  dueAt            DateTime
+  paidAt           DateTime?
+  voidedAt         DateTime?
+  createdByAdminId String?       @db.Uuid
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  subscription    Subscription     @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  farm            Farm             @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  billingPeriod   BillingPeriod?   @relation(fields: [billingPeriodId], references: [id], onDelete: Restrict)
+  createdByAdmin  AdminAccount?    @relation("InvoiceCreator", fields: [createdByAdminId], references: [id], onDelete: SetNull)
+  paymentAttempts PaymentAttempt[]
+  payments        BillingPayment[]
+  refunds         RefundRequest[]
+
+  @@index([farmId, status, dueAt])
+  @@index([subscriptionId, issuedAt])
+  @@index([status, dueAt])
+  @@map("invoices")
+}
+
+model PaymentAttempt {
+  id                 String               @id @default(uuid()) @db.Uuid
+  invoiceId          String               @db.Uuid
+  subscriptionId     String               @db.Uuid
+  farmId             String               @db.Uuid
+  attemptNumber      Int
+  provider           String               @db.VarChar(40)
+  providerReference  String?              @db.VarChar(160)
+  amount             Decimal              @db.Decimal(14, 2)
+  currency           String               @db.VarChar(3)
+  status             PaymentAttemptStatus @default(INITIATED)
+  failureCode        String?              @db.VarChar(80)
+  failureMessage     String?              @db.VarChar(300)
+  requestedByAdminId String?              @db.Uuid
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  completedAt        DateTime?
+
+  invoice               Invoice                @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  subscription          Subscription           @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  farm                  Farm                   @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  requestedByAdmin      AdminAccount?          @relation("PaymentAttemptRequester", fields: [requestedByAdminId], references: [id], onDelete: SetNull)
+  payment               BillingPayment?
+  matchedProviderEvents BillingProviderEvent[] @relation("ProviderEventAttempt")
+
+  @@unique([invoiceId, attemptNumber])
+  @@index([invoiceId, status])
+  @@index([farmId, createdAt])
+  @@map("payment_attempts")
+}
+
+model BillingPayment {
+  id                    String              @id @default(uuid()) @db.Uuid
+  invoiceId             String              @db.Uuid
+  subscriptionId        String              @db.Uuid
+  farmId                String              @db.Uuid
+  paymentAttemptId      String?             @unique @db.Uuid
+  provider              String              @db.VarChar(40)
+  providerTransactionId String              @db.VarChar(160)
+  providerReference     String?             @db.VarChar(160)
+  amount                Decimal             @db.Decimal(14, 2)
+  currency              String              @db.VarChar(3)
+  evidenceType          BillingEvidenceType
+  evidenceReference     String              @db.VarChar(200)
+  paidAt                DateTime
+  verifiedAt            DateTime
+  verifiedByAdminId     String?             @db.Uuid
+  createdAt             DateTime            @default(now())
+
+  invoice               Invoice                @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  subscription          Subscription           @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  farm                  Farm                   @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  paymentAttempt        PaymentAttempt?        @relation(fields: [paymentAttemptId], references: [id], onDelete: Restrict)
+  verifiedByAdmin       AdminAccount?          @relation("BillingPaymentVerifier", fields: [verifiedByAdminId], references: [id], onDelete: SetNull)
+  refunds               RefundRequest[]
+  matchedProviderEvents BillingProviderEvent[] @relation("ProviderEventPayment")
+
+  @@unique([provider, providerTransactionId])
+  @@index([invoiceId, paidAt])
+  @@index([farmId, paidAt])
+  @@map("billing_payments")
+}
+
+model RefundRequest {
+  id                      String       @id @default(uuid()) @db.Uuid
+  invoiceId               String       @db.Uuid
+  billingPaymentId        String       @db.Uuid
+  subscriptionId          String       @db.Uuid
+  farmId                  String       @db.Uuid
+  amount                  Decimal      @db.Decimal(14, 2)
+  currency                String       @db.VarChar(3)
+  reason                  String
+  status                  RefundStatus @default(PENDING)
+  requestedByAdminId      String       @db.Uuid
+  requestedAt             DateTime     @default(now())
+  reviewedByAdminId       String?      @db.Uuid
+  reviewedAt              DateTime?
+  reviewNote              String?
+  executedByAdminId       String?      @db.Uuid
+  executedAt              DateTime?
+  providerRefundReference String?      @db.VarChar(160)
+  createdAt               DateTime     @default(now())
+  updatedAt               DateTime     @updatedAt
+
+  invoice               Invoice                @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  billingPayment        BillingPayment         @relation(fields: [billingPaymentId], references: [id], onDelete: Restrict)
+  subscription          Subscription           @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  farm                  Farm                   @relation(fields: [farmId], references: [id], onDelete: Restrict)
+  requestedByAdmin      AdminAccount           @relation("RefundRequester", fields: [requestedByAdminId], references: [id], onDelete: Restrict)
+  reviewedByAdmin       AdminAccount?          @relation("RefundReviewer", fields: [reviewedByAdminId], references: [id], onDelete: SetNull)
+  executedByAdmin       AdminAccount?          @relation("RefundExecutor", fields: [executedByAdminId], references: [id], onDelete: SetNull)
+  matchedProviderEvents BillingProviderEvent[] @relation("ProviderEventRefund")
+
+  @@index([status, createdAt])
+  @@index([invoiceId, status])
+  @@index([billingPaymentId, status])
+  @@index([providerRefundReference])
+  @@map("refund_requests")
+}
+
+model BillingProviderEvent {
+  id                    String              @id @default(uuid()) @db.Uuid
+  provider              String              @db.VarChar(40)
+  providerTransactionId String              @db.VarChar(160)
+  eventType             String              @db.VarChar(40)
+  providerReference     String?             @db.VarChar(160)
+  invoiceNumber         String?             @db.VarChar(80)
+  amount                Decimal             @db.Decimal(14, 2)
+  currency              String              @db.VarChar(3)
+  occurredAt            DateTime
+  payloadHash           String              @db.VarChar(64)
+  evidenceReference     String              @db.VarChar(200)
+  status                ProviderEventStatus @default(UNPROCESSED)
+  matchedPaymentId      String?             @db.Uuid
+  matchedRefundId       String?             @db.Uuid
+  matchedAttemptId      String?             @db.Uuid
+  resolutionNote        String?
+  processedByAdminId    String?             @db.Uuid
+  processedAt           DateTime?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  matchedPayment  BillingPayment? @relation("ProviderEventPayment", fields: [matchedPaymentId], references: [id], onDelete: SetNull)
+  matchedRefund   RefundRequest?  @relation("ProviderEventRefund", fields: [matchedRefundId], references: [id], onDelete: SetNull)
+  matchedAttempt  PaymentAttempt? @relation("ProviderEventAttempt", fields: [matchedAttemptId], references: [id], onDelete: SetNull)
+  processedByAdmin AdminAccount?  @relation("ProviderEventProcessor", fields: [processedByAdminId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, providerTransactionId, eventType])
+  @@index([status, createdAt])
+  @@index([provider, providerTransactionId])
+  @@map("billing_provider_events")
 }

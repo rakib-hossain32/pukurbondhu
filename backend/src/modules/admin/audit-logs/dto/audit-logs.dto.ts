@@ -12,8 +12,8 @@ export interface AdminAuditLogDto {
   reason: string;
   requestId: string;
   ipHash: string;
-  beforeJson: unknown;
-  afterJson: unknown;
+  beforeJson?: unknown;
+  afterJson?: unknown;
   result: AuditResult;
   createdAt: Date;
   admin: {

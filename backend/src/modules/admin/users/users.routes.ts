@@ -7,7 +7,10 @@ import { adminUsersController } from "./controllers/users.controller.js";
 import {
   DeletionDecisionSchema,
   ListAdminUsersQuerySchema,
+  ListUserActivityQuerySchema,
+  RevokeUserSessionsSchema,
   UpdateUserStatusSchema,
+  UserVerificationSchema,
 } from "./validations/users.validation.js";
 
 export function createAdminUsersRouter(): Router {
@@ -16,7 +19,7 @@ export function createAdminUsersRouter(): Router {
   router.get(
     "/",
     requireAdminAuth,
-    requireAdminPermission("admin.users.read"),
+    requireAdminPermission("platform.users.read"),
     validateQuery(ListAdminUsersQuerySchema),
     adminUsersController.list
   );
@@ -24,23 +27,67 @@ export function createAdminUsersRouter(): Router {
   router.get(
     "/deletion-requests",
     requireAdminAuth,
-    requireAdminPermission("admin.users.read"),
+    requireAdminPermission("platform.users.deletion.review"),
     adminUsersController.listDeletionRequests
   );
 
   router.post(
     "/deletion-requests/:requestId/decision",
     requireAdminAuth,
-    requireAdminPermission("admin.users.manage"),
+    requireAdminPermission("platform.users.deletion.review"),
     requireRecentAdminStepUp(),
     validateBody(DeletionDecisionSchema),
     adminUsersController.decideDeletionRequest
   );
 
+  router.get(
+    "/:userId",
+    requireAdminAuth,
+    requireAdminPermission("platform.users.detail.read"),
+    adminUsersController.detail
+  );
+
+  router.post(
+    "/:userId/verification",
+    requireAdminAuth,
+    requireAdminPermission("platform.users.verify"),
+    requireRecentAdminStepUp(),
+    validateBody(UserVerificationSchema),
+    adminUsersController.verify
+  );
+
+  router.get(
+    "/:userId/sessions",
+    requireAdminAuth,
+    requireAdminPermission("platform.users.sessions.read"),
+    adminUsersController.listSessions
+  );
+
+  router.post(
+    "/:userId/sessions/revoke",
+    requireAdminAuth,
+    requireAdminPermission("platform.users.sessions.revoke"),
+    requireRecentAdminStepUp(),
+    validateBody(RevokeUserSessionsSchema),
+    adminUsersController.revokeSessions
+  );
+
+  router.get(
+    "/:userId/activity",
+    requireAdminAuth,
+    requireAdminPermission("platform.users.activity.read"),
+    validateQuery(ListUserActivityQuerySchema),
+    adminUsersController.activity
+  );
+
   router.patch(
     "/:userId/status",
     requireAdminAuth,
-    requireAdminPermission("admin.users.manage"),
+    requireAdminPermission((req) =>
+      req.body?.status === "ACTIVE"
+        ? "platform.users.restore"
+        : "platform.users.suspend"
+    ),
     requireRecentAdminStepUp(),
     validateBody(UpdateUserStatusSchema),
     adminUsersController.updateStatus

@@ -1,6 +1,8 @@
 # PukurBondhu Admin Console — Dashboard API Verification
 
 **Phase:** 12C  
+> **AB-04/AB-05 update (2026-12-19):** Dashboard authorization now uses granular `platform.*` permissions per endpoint and per metric group, not the legacy `admin.dashboard.read` route-wide guard. The historical 12C pass below remains evidence for data accuracy; current AB-04 enforcement is documented in `AB-04_PLATFORM_RBAC_AUTHORIZATION_REPORT.md` and current analytics semantics in `AB-05_ADMIN_ANALYTICS_REPORT.md`.
+
 **Date:** 2026-12-18  
 **Environment:** Windows (PowerShell 5.1) · Node.js v26.14.0 · npm 11.21.3 · Next.js 16.5.3 (production `next start`) · Express 5 + Prisma 7 · Neon PostgreSQL (live)  
 **Result:** ALL PASS — static checks, automated tests, live API-vs-database cross-checks, RBAC checks, SSR session check and 40-check headless-Chrome E2E.

@@ -1,4 +1,11 @@
 import { env } from "../../../../config/env.js";
+import { evaluateBackupEvidence } from "../../../../common/domain/backup-evidence.js";
+import {
+  decimalStringToNumber,
+  formatMinorUnits,
+  parseDecimalToMinorUnits,
+} from "../../../../common/domain/money.js";
+import type { AuthenticatedAdminUser } from "../../../../types/express.js";
 import {
   auditLogsService,
   type AuditLogsService,
@@ -11,10 +18,7 @@ import type {
   AdminSystemHealthDto,
   AdminUserAnalyticsDto,
 } from "../dto/dashboard.dto.js";
-import {
-  toDashboardWindowDto,
-  toLocalDateKey,
-} from "../mappers/dashboard.mapper.js";
+import { toDashboardWindowDto } from "../mappers/dashboard.mapper.js";
 import {
   adminDashboardRepository,
   type AdminDashboardRepository,
@@ -24,6 +28,10 @@ import {
   resolveRecentActivitiesLimit,
 } from "../validations/dashboard.validation.js";
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const MAX_DISTRICTS = 100;
+
 export class AdminDashboardService {
   constructor(
     private readonly repo: AdminDashboardRepository = adminDashboardRepository,
@@ -31,63 +39,89 @@ export class AdminDashboardService {
   ) {}
 
   async getOverview(
-    query: Record<string, unknown>
+    query: Record<string, unknown>,
+    actor: AuthenticatedAdminUser
   ): Promise<AdminDashboardOverviewDto> {
     const window = resolveDateWindow(query);
-    const dayAgo = new Date(window.to.getTime() - 24 * 60 * 60 * 1000);
-    const thirtyDaysAgo = new Date(
-      window.to.getTime() - 30 * 24 * 60 * 60 * 1000
+    const dayAgo = new Date(window.to.getTime() - DAY_MS);
+    const thirtyDaysAgo = new Date(window.to.getTime() - 30 * DAY_MS);
+
+    const canReadUsers = actor.permissions.has("platform.users.read");
+    const canReadFarms = actor.permissions.has("platform.farms.read");
+    const canReadSubscriptions = actor.permissions.has(
+      "platform.subscriptions.read"
+    );
+    const canReadMonitoring = actor.permissions.has(
+      "platform.monitoring.read"
     );
 
-    const [
-      registeredUsers,
-      activeFarms,
-      registeredPonds,
-      activeCultureCycles,
-      activeSubscriptions,
-      trialSubscriptions,
-      dailyActiveUsers,
-      monthlyActiveUsers,
-      newRegistrations,
-      failedSyncCount,
-      recentMetrics,
-    ] = await this.repo.getOverviewData({
-      from: window.from,
-      to: window.to,
-      dayAgo,
-      thirtyDaysAgo,
-    });
+    const [userCounts, farmCounts, subscriptionCounts, monitoringCounts] =
+      await Promise.all([
+        canReadUsers
+          ? this.repo.getUserOverviewCounts({
+              from: window.from,
+              to: window.to,
+              dayAgo,
+              thirtyDaysAgo,
+            })
+          : Promise.resolve(null),
+        canReadFarms
+          ? this.repo.getFarmOverviewCounts()
+          : Promise.resolve(null),
+        canReadSubscriptions
+          ? this.repo.getSubscriptionOverviewCounts()
+          : Promise.resolve(null),
+        canReadMonitoring
+          ? this.repo.getMonitoringOverviewCounts(window.from, window.to)
+          : Promise.resolve(null),
+      ]);
 
-    const totalRequests = recentMetrics.length;
-    const errorRequests = recentMetrics.filter(
-      (m) => m.statusCode >= 500
-    ).length;
-    const apiErrorRatePct =
-      totalRequests > 0
-        ? Number(((errorRequests / totalRequests) * 100).toFixed(2))
-        : null;
+    const metrics: AdminDashboardOverviewDto["metrics"] = {};
+    if (canReadUsers && userCounts) {
+      metrics.registeredUsers = Number(userCounts.registeredUsers);
+      metrics.dailyActiveUsers = Number(userCounts.dailyActiveUsers);
+      metrics.monthlyActiveUsers = Number(userCounts.monthlyActiveUsers);
+      metrics.newRegistrations = Number(userCounts.newRegistrations);
+    }
+    if (canReadFarms && farmCounts) {
+      metrics.activeFarms = Number(farmCounts.activeFarms);
+      metrics.registeredPonds = Number(farmCounts.registeredPonds);
+      metrics.activeCultureCycles = Number(farmCounts.activeCultureCycles);
+    }
+    if (canReadSubscriptions && subscriptionCounts) {
+      metrics.activeSubscriptions = Number(
+        subscriptionCounts.activeSubscriptions
+      );
+      metrics.trialSubscriptions = Number(subscriptionCounts.trialSubscriptions);
+    }
+    if (canReadMonitoring && monitoringCounts) {
+      metrics.failedSyncCount = Number(monitoringCounts.failedSyncCount);
+      metrics.failedSyncCountInWindow = Number(
+        monitoringCounts.failedSyncCountInWindow
+      );
+      metrics.apiSampleCount = Number(monitoringCounts.apiSampleCount);
+      metrics.apiErrorRatePct =
+        monitoringCounts.apiSampleCount > 0
+          ? Number(
+              (
+                (monitoringCounts.apiErrorCount /
+                  monitoringCounts.apiSampleCount) *
+                100
+              ).toFixed(2)
+            )
+          : null;
+    }
+
+    const visibleMetricValues = Object.values(metrics).filter(
+      (value): value is number => typeof value === "number"
+    );
 
     return {
       window: toDashboardWindowDto(window),
       isEmpty:
-        registeredUsers === 0 &&
-        activeFarms === 0 &&
-        registeredPonds === 0 &&
-        activeSubscriptions === 0,
-      metrics: {
-        registeredUsers,
-        activeFarms,
-        registeredPonds,
-        activeCultureCycles,
-        activeSubscriptions,
-        trialSubscriptions,
-        dailyActiveUsers,
-        monthlyActiveUsers,
-        newRegistrations,
-        failedSyncCount,
-        apiErrorRatePct,
-        apiSampleCount: totalRequests,
-      },
+        visibleMetricValues.length > 0 &&
+        visibleMetricValues.every((value) => value === 0),
+      metrics,
     };
   }
 
@@ -95,48 +129,25 @@ export class AdminDashboardService {
     query: Record<string, unknown>
   ): Promise<AdminUserAnalyticsDto> {
     const window = resolveDateWindow(query);
-    const [usersInWindow, totalActiveUsers] = await Promise.all([
-      this.repo.findUsersCreatedInWindow(window.from, window.to),
+    const [seriesRows, totalActiveUsers] = await Promise.all([
+      this.repo.getUserAnalyticsSeries({
+        from: window.from,
+        to: window.to,
+        timezone: window.timezone,
+      }),
       this.repo.countActiveUsers(),
     ]);
 
-    const buckets = new Map<
-      string,
-      { registrations: number; activeSessions: number }
-    >();
-    for (const user of usersInWindow) {
-      const regDay = toLocalDateKey(user.createdAt, window.timezone);
-      const current = buckets.get(regDay) ?? {
-        registrations: 0,
-        activeSessions: 0,
-      };
-      current.registrations += 1;
-      buckets.set(regDay, current);
-
-      if (
-        user.lastActiveAt &&
-        user.lastActiveAt >= window.from &&
-        user.lastActiveAt <= window.to
-      ) {
-        const actDay = toLocalDateKey(user.lastActiveAt, window.timezone);
-        const actCurrent = buckets.get(actDay) ?? {
-          registrations: 0,
-          activeSessions: 0,
-        };
-        actCurrent.activeSessions += 1;
-        buckets.set(actDay, actCurrent);
-      }
-    }
-
-    const series = Array.from(buckets.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([date, counts]) => ({ date, ...counts }));
-
     return {
       window: toDashboardWindowDto(window),
-      totalActiveUsers,
-      isEmpty: series.length === 0,
-      series,
+      totalActiveUsers: Number(totalActiveUsers),
+      isEmpty: seriesRows.length === 0,
+      series: seriesRows.map((row) => ({
+        date: row.date,
+        registrations: Number(row.registrations),
+        activeUsers: Number(row.activeUsers),
+        activeSessions: Number(row.activeSessions),
+      })),
     };
   }
 
@@ -144,60 +155,93 @@ export class AdminDashboardService {
     query: Record<string, unknown>
   ): Promise<AdminFarmAnalyticsDto> {
     const window = resolveDateWindow(query);
-    const [farms, pondCount, activeCycles] =
-      await this.repo.getFarmAnalyticsData();
+    const [totals, byDistrict, registrationsSeries] = await Promise.all([
+      this.repo.getFarmAnalyticsTotals(),
+      this.repo.getActiveFarmsByDistrict(MAX_DISTRICTS),
+      this.repo.getActiveFarmRegistrationsSeries({
+        from: window.from,
+        to: window.to,
+        timezone: window.timezone,
+      }),
+    ]);
 
-    const byDistrictMap = new Map<string, number>();
-    const dailyNewFarmsMap = new Map<string, number>();
-
-    for (const farm of farms) {
-      byDistrictMap.set(
-        farm.districtBn,
-        (byDistrictMap.get(farm.districtBn) ?? 0) + 1
-      );
-      if (farm.createdAt >= window.from && farm.createdAt <= window.to) {
-        const key = toLocalDateKey(farm.createdAt, window.timezone);
-        dailyNewFarmsMap.set(key, (dailyNewFarmsMap.get(key) ?? 0) + 1);
-      }
-    }
+    const totalActiveFarms = Number(totals.totalActiveFarms);
 
     return {
       window: toDashboardWindowDto(window),
-      totalActiveFarms: farms.length,
-      totalActivePonds: pondCount,
-      totalActiveCycles: activeCycles,
-      isEmpty: farms.length === 0,
-      byDistrict: Array.from(byDistrictMap.entries()).map(
-        ([district, count]) => ({ district, count })
-      ),
-      registrationsSeries: Array.from(dailyNewFarmsMap.entries())
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([date, count]) => ({ date, count })),
+      totalActiveFarms,
+      totalActivePonds: Number(totals.totalActivePonds),
+      totalActiveCycles: Number(totals.totalActiveCycles),
+      isEmpty: totalActiveFarms === 0,
+      byDistrict: byDistrict.map((row) => ({
+        district: row.district,
+        count: Number(row.count),
+      })),
+      registrationsSeries: registrationsSeries.map((row) => ({
+        date: row.date,
+        count: Number(row.count),
+      })),
     };
   }
 
   async getSubscriptionAnalytics(): Promise<AdminSubscriptionAnalyticsDto> {
-    const subscriptions = await this.repo.findAllSubscriptionsForAnalytics();
+    const [planRows, statusRows, currencyRows] = await Promise.all([
+      this.repo.countSubscriptionsByPlan(),
+      this.repo.countSubscriptionsByStatus(),
+      this.repo.summarizeSubscriptionsByCurrency(),
+    ]);
 
     const byPlan: Record<string, number> = {};
-    const byStatus: Record<string, number> = {};
-    let activeMrrBdt = 0;
-
-    for (const sub of subscriptions) {
-      byPlan[sub.plan] = (byPlan[sub.plan] ?? 0) + 1;
-      byStatus[sub.status] = (byStatus[sub.status] ?? 0) + 1;
-      if (sub.status === "ACTIVE") {
-        activeMrrBdt += Number(sub.monthlyPriceBdt);
-      }
+    for (const row of planRows) {
+      byPlan[row.plan] = Number(row.count);
     }
 
+    const byStatus: Record<string, number> = {};
+    for (const row of statusRows) {
+      byStatus[row.status] = Number(row.count);
+    }
+
+    const totalSubscriptions = statusRows.reduce(
+      (sum, row) => sum + Number(row.count),
+      0
+    );
+
+    const byCurrency = currencyRows.map((row) => ({
+      currency: row.currency,
+      subscriptionCount: Number(row.subscriptionCount),
+      activeSubscriptions: Number(row.activeSubscriptions),
+      contractedMrr: formatMinorUnits(
+        parseDecimalToMinorUnits(row.contractedMrr)
+      ),
+    }));
+
+    const singleCurrency =
+      byCurrency.length === 1 ? (byCurrency[0]?.currency ?? null) : null;
+    const contractedMrr =
+      byCurrency.length === 1
+        ? (byCurrency[0]?.contractedMrr ?? null)
+        : null;
+
+    const bdtCurrency = byCurrency.find((row) => row.currency === "BDT");
+    const activeMrrBdtMinor = bdtCurrency
+      ? parseDecimalToMinorUnits(bdtCurrency.contractedMrr)
+      : 0n;
+    const activeMrrBdt = decimalStringToNumber(
+      formatMinorUnits(activeMrrBdtMinor)
+    );
+
     return {
-      totalSubscriptions: subscriptions.length,
-      activeMrrBdt: Number(activeMrrBdt.toFixed(2)),
-      currency: "BDT",
-      isEmpty: subscriptions.length === 0,
+      totalSubscriptions,
+      activeMrrBdt,
+      currency: singleCurrency,
+      contractedMrr,
+      collectedRevenue: null,
+      recognizedRevenue: null,
+      revenueDataStatus: "NO_BILLING_LEDGER",
+      isEmpty: totalSubscriptions === 0,
       byPlan,
       byStatus,
+      byCurrency,
     };
   }
 
@@ -209,38 +253,40 @@ export class AdminDashboardService {
       Math.round(Number(process.hrtime.bigint() - dbStart) / 1_000_000)
     );
 
-    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
-    const [metrics, syncFailed, syncConflict, latestBackup] =
-      await Promise.all([
-        this.repo.findRequestMetricsSince(oneHourAgo),
-        this.repo.countSyncOperations("FAILED"),
-        this.repo.countSyncOperations("CONFLICT"),
-        this.repo.findLatestBackup(),
-      ]);
+    const until = new Date();
+    const oneHourAgo = new Date(until.getTime() - HOUR_MS);
+    const [apiMetrics, syncSummary, latestBackup] = await Promise.all([
+      this.repo.aggregateRequestMetrics(oneHourAgo, until),
+      this.repo.getSyncOperationSummary(oneHourAgo, until),
+      this.repo.findLatestBackup(),
+    ]);
 
-    const error5xx = metrics.filter((m) => m.statusCode >= 500).length;
     const errorRatePct =
-      metrics.length > 0
-        ? Number(((error5xx / metrics.length) * 100).toFixed(2))
+      apiMetrics.sampleCount > 0
+        ? Number(
+            ((apiMetrics.serverError5xx / apiMetrics.sampleCount) * 100).toFixed(
+              2
+            )
+          )
         : null;
 
     return {
       database: { status: "HEALTHY", latencyMs: dbLatencyMs },
       api: {
-        sampleCount: metrics.length,
+        sampleCount: apiMetrics.sampleCount,
         errorRatePct,
         avgLatencyMs:
-          metrics.length > 0
-            ? Math.round(
-                metrics.reduce((s, m) => s + m.durationMs, 0) /
-                  metrics.length
-              )
-            : null,
+          apiMetrics.avgMs === null ? null : Math.round(apiMetrics.avgMs),
       },
-      sync: { failedCount: syncFailed, conflictCount: syncConflict },
+      sync: {
+        failedCount: Number(syncSummary.failedCount),
+        conflictCount: Number(syncSummary.conflictCount),
+        failedLastHour: Number(syncSummary.failedLastHour),
+        conflictLastHour: Number(syncSummary.conflictLastHour),
+      },
       backups: latestBackup
         ? {
-            status: latestBackup.status,
+            status: evaluateBackupEvidence(latestBackup).status,
             lastBackupAt: latestBackup.createdAt.toISOString(),
           }
         : { status: "NOT_CONFIGURED", lastBackupAt: null },
@@ -265,10 +311,13 @@ export class AdminDashboardService {
   }
 
   async getRecentActivities(
-    query: Record<string, unknown>
+    query: Record<string, unknown>,
+    actor: AuthenticatedAdminUser
   ): Promise<AdminRecentActivitiesDto> {
     const limit = resolveRecentActivitiesLimit(query);
-    const activities = await this.auditLogs.getRecentAuditLogs(limit);
+    const activities = await this.auditLogs.getRecentAuditLogs(limit, {
+      includeDetails: actor.permissions.has("platform.audit.details.read"),
+    });
 
     return {
       activities,

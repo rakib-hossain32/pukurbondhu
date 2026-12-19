@@ -10,21 +10,21 @@ export function createAdminBackupRouter(): Router {
   router.get(
     "/status",
     requireAdminAuth,
-    requireAdminPermission("admin.backup.read"),
+    requireAdminPermission("platform.backup.read"),
     adminBackupController.status
   );
 
   router.get(
     "/history",
     requireAdminAuth,
-    requireAdminPermission("admin.backup.read"),
+    requireAdminPermission("platform.backup.read"),
     adminBackupController.history
   );
 
   router.post(
     "/trigger",
     requireAdminAuth,
-    requireAdminPermission("admin.backup.manage"),
+    requireAdminPermission("platform.backup.manage"),
     requireRecentAdminStepUp(),
     adminBackupController.trigger
   );

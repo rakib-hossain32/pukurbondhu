@@ -16,21 +16,21 @@ export function createAdminStaffRouter(): Router {
   router.get(
     "/",
     requireAdminAuth,
-    requireAdminPermission("admin.staff.manage"),
+    requireAdminPermission("platform.staff.read"),
     adminStaffController.list
   );
 
   router.get(
     "/roles",
     requireAdminAuth,
-    requireAdminPermission("admin.staff.manage"),
+    requireAdminPermission("platform.staff.read"),
     adminStaffController.listRoles
   );
 
   router.post(
     "/",
     requireAdminAuth,
-    requireAdminPermission("admin.staff.manage"),
+    requireAdminPermission("platform.staff.manage"),
     requireRecentAdminStepUp(),
     validateBody(CreateStaffSchema),
     adminStaffController.create
@@ -39,7 +39,7 @@ export function createAdminStaffRouter(): Router {
   router.patch(
     "/:adminId/role",
     requireAdminAuth,
-    requireAdminPermission("admin.staff.manage"),
+    requireAdminPermission("platform.staff.roles.manage"),
     requireRecentAdminStepUp(),
     validateBody(UpdateStaffRoleSchema),
     adminStaffController.updateRole
@@ -48,7 +48,7 @@ export function createAdminStaffRouter(): Router {
   router.patch(
     "/:adminId/status",
     requireAdminAuth,
-    requireAdminPermission("admin.staff.manage"),
+    requireAdminPermission("platform.staff.manage"),
     requireRecentAdminStepUp(),
     validateBody(UpdateStaffStatusSchema),
     adminStaffController.updateStatus

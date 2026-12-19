@@ -223,13 +223,13 @@ describe("Phase 12C Dashboard API Verification — KPI Cross-Check, Date Range, 
     const contentManager = await loginAdmin("dash-content@pukurbondhu.test", "CONTENT_MANAGER");
     const finance = await loginAdmin("dash-finance@pukurbondhu.test", "FINANCE_ADMIN");
 
-    // CONTENT_MANAGER only has admin.dashboard.read (dashboard endpoints allowed)
+    // CONTENT_MANAGER has platform.dashboard.read (overview allowed; domain sections remain separate)
     await request(h.app)
       .get("/api/v1/admin/dashboard/overview")
       .set("Authorization", `Bearer ${contentManager.token}`)
       .expect(200);
 
-    // CONTENT_MANAGER cannot read farms (admin.farms.read missing) -> 403
+    // CONTENT_MANAGER cannot read farms (platform.farms.read missing) -> 403
     const farmsDenied = await request(h.app)
       .get("/api/v1/admin/farms")
       .set("Authorization", `Bearer ${contentManager.token}`)

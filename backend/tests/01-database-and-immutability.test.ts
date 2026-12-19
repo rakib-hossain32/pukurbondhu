@@ -17,6 +17,11 @@ describe("PostgreSQL Migrations, Check Constraints & Immutable Audit Triggers", 
       "0001_pukurbondhu_ecosystem",
       "0002_security_check_constraints_and_immutable_audit",
       "0003_ab03_admin_auth_hardening",
+      "0004_ab04_platform_rbac",
+      "0005_ab05_analytics_indexes",
+      "0006_ab07_billing_domain",
+      "0007_ab06_user_farm_lifecycle",
+      "0008_ab09_support_monitoring_indexes",
     ]);
   });
 

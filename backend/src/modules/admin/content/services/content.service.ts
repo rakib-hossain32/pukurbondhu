@@ -120,7 +120,7 @@ export class AdminContentService {
     context: { requestId: string; ip?: string }
   ): Promise<AdminNotificationCampaignDto> {
     const campaign = await this.repo.findCampaignOrThrow(campaignId);
-    const targetUsers = await this.repo.findActiveUserIds(500);
+    const targetUsers = await this.repo.findActiveUserIdsForCampaign(campaign);
     const fcmReady = env.integrations.fcmConfigured;
 
     const updated = await this.repo.withTransaction((tx) =>

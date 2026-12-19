@@ -63,7 +63,7 @@ Global (every module): `common/*` errors/validation/security/middleware/audit, `
 - Admin tokens (`audience: pukurbondhu-admin`, `ADMIN_JWT_SECRET`) are rejected on mobile endpoints and vice versa (test `03`).
 - Admin routes never mount mobile guards; mobile routes never accept admin tokens.
 - Mobile endpoints scope every farm resource through `requireFarmAction` + `modules/farms/guards/farm-scope.guard.ts` (owner/manager/worker/accountant pond scope + financial blackouts).
-- Admin farm data access requires `admin.farms.read`; raw farm inspection additionally requires an unexpired `SupportAccessGrant` with matching admin/ticket and the `x-support-reason` header.
+- Admin farm data access requires `platform.farms.read`; raw farm inspection additionally requires `platform.support.inspect`, recent step-up, `x-support-reason`, and an independently approved, unexpired, unrevoked, ticket-bound `SupportAccessGrant` matching the admin and farm.
 - Module dependencies are acyclic, and no admin module imports a mobile/farm module (or vice versa); both rules are enforced by `tests/06-architecture-boundaries.test.ts`.
 
 ## 5. Cross-Module Edge List (Verified 2026-12-19)

@@ -18,15 +18,24 @@ export const CreateTicketSchema = z.object({
   initialMessage: z.string().min(1).max(2000),
 });
 
-export const UpdateTicketSchema = z.object({
-  assignedAdminId: z.string().uuid().nullable().optional(),
-  priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]).optional(),
-  status: z
-    .enum(["OPEN", "WAITING", "IN_PROGRESS", "SNOOZED", "RESOLVED", "CLOSED"])
-    .optional(),
-  csatScore: z.number().int().min(1).max(5).optional(),
-  reason: z.string().min(4).max(300),
-});
+export const UpdateTicketSchema = z
+  .object({
+    assignedAdminId: z.string().uuid().nullable().optional(),
+    priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]).optional(),
+    status: z
+      .enum(["OPEN", "WAITING", "IN_PROGRESS", "SNOOZED", "RESOLVED", "CLOSED"])
+      .optional(),
+    csatScore: z.number().int().min(1).max(5).optional(),
+    reason: z.string().min(4).max(300),
+  })
+  .refine(
+    (body) =>
+      body.assignedAdminId !== undefined ||
+      body.priority !== undefined ||
+      body.status !== undefined ||
+      body.csatScore !== undefined,
+    { message: "At least one ticket field must be provided.", path: ["body"] }
+  );
 
 export const ReplyTicketSchema = z.object({
   body: z.string().min(1).max(2000),

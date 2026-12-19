@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createAdminAuditLogsRouter } from "../modules/admin/audit-logs/audit-logs.routes.js";
 import { createAdminAuthRouter } from "../modules/admin/auth/admin-auth.routes.js";
 import { createAdminBackupRouter } from "../modules/admin/backup/backup.routes.js";
+import { createAdminBillingRouter } from "../modules/admin/billing/billing.routes.js";
 import { createAdminConfigurationRouter } from "../modules/admin/configuration/configuration.routes.js";
 import { createAdminContentRouter } from "../modules/admin/content/content.routes.js";
 import { createAdminDashboardRouter } from "../modules/admin/dashboard/dashboard.routes.js";
@@ -53,6 +54,7 @@ export function registerAdminRoutes(app: Express): void {
   app.use("/api/v1/admin/users", createAdminUsersRouter());
   app.use("/api/v1/admin/farms", createAdminFarmsRouter());
   app.use("/api/v1/admin/subscriptions", createAdminSubscriptionsRouter());
+  app.use("/api/v1/admin/billing", createAdminBillingRouter());
   app.use("/api/v1/admin/content", createAdminContentRouter());
   app.use("/api/v1/admin/support", createAdminSupportRouter());
   app.use("/api/v1/admin/monitoring", createAdminMonitoringRouter());

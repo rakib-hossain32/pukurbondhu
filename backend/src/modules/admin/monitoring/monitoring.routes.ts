@@ -11,7 +11,7 @@ export function createAdminMonitoringRouter(): Router {
   router.get(
     "/overview",
     requireAdminAuth,
-    requireAdminPermission("admin.monitoring.read"),
+    requireAdminPermission("platform.monitoring.read"),
     validateQuery(MonitoringOverviewQuerySchema),
     adminMonitoringController.overview
   );

@@ -8,7 +8,10 @@ import {
 import type {
   DeletionDecisionInput,
   ListAdminUsersQuery,
+  ListUserActivityQuery,
+  RevokeUserSessionsInput,
   UpdateUserStatusInput,
+  UserVerificationInput,
 } from "../validations/users.validation.js";
 
 export class AdminUsersController {
@@ -34,6 +37,103 @@ export class AdminUsersController {
     try {
       const deletionRequests = await this.service.listDeletionRequests();
       res.status(200).json({ deletionRequests, requestId: req.requestId });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  detail = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!req.adminUser) {
+        throw new UnauthorizedError();
+      }
+      const user = await this.service.getUserDetail(
+        getUuidParam(req, "userId"),
+        req.adminUser
+      );
+      res.status(200).json({ user, requestId: req.requestId });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  verify = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!req.adminUser) {
+        throw new UnauthorizedError();
+      }
+      const verification = await this.service.verifyUser(
+        getUuidParam(req, "userId"),
+        req.body as UserVerificationInput,
+        req.adminUser,
+        { requestId: req.requestId, ip: req.ip }
+      );
+      res.status(201).json({ verification, requestId: req.requestId });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  listSessions = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const sessions = await this.service.listUserSessions(
+        getUuidParam(req, "userId")
+      );
+      res.status(200).json({ sessions, requestId: req.requestId });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  revokeSessions = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!req.adminUser) {
+        throw new UnauthorizedError();
+      }
+      const revocation = await this.service.revokeUserSessions(
+        getUuidParam(req, "userId"),
+        req.body as RevokeUserSessionsInput,
+        req.adminUser,
+        { requestId: req.requestId, ip: req.ip }
+      );
+      res.status(200).json({ revocation, requestId: req.requestId });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  activity = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!req.adminUser) {
+        throw new UnauthorizedError();
+      }
+      const query = req.validatedQuery as ListUserActivityQuery;
+      const result = await this.service.listUserActivity(
+        getUuidParam(req, "userId"),
+        query,
+        req.adminUser
+      );
+      res.status(200).json({ ...result, requestId: req.requestId });
     } catch (err) {
       next(err);
     }

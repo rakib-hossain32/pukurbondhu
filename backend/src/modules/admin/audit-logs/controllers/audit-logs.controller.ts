@@ -13,7 +13,10 @@ export class AuditLogsController {
   list = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const query = req.validatedQuery as ListAuditLogsQuery;
-      const result = await this.service.searchAuditLogs(query);
+      const result = await this.service.searchAuditLogs(query, {
+        includeDetails:
+          req.adminUser?.permissions.has("platform.audit.details.read") ?? false,
+      });
       res.status(200).json({ ...result, requestId: req.requestId });
     } catch (err) {
       next(err);

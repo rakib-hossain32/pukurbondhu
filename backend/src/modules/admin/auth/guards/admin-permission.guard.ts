@@ -3,7 +3,21 @@ import { AuditResult } from "../../../../../generated/prisma/client.js";
 import { ForbiddenError, UnauthorizedError } from "../../../../common/errors/app-error.js";
 import { writeAdminAuditLog } from "../../../../common/audit/admin-audit-writer.js";
 
-export function requireAdminPermission(permissionCode: string) {
+type RequiredPermissionResolver =
+  | string
+  | readonly string[]
+  | ((req: Request) => string | readonly string[]);
+
+function resolveRequiredPermissions(
+  resolver: RequiredPermissionResolver,
+  req: Request
+): string[] {
+  const value = typeof resolver === "function" ? resolver(req) : resolver;
+  const permissions = typeof value === "string" ? [value] : [...value];
+  return permissions.map((permission) => permission.trim()).filter(Boolean);
+}
+
+export function requireAdminPermission(permissionResolver: RequiredPermissionResolver) {
   return async (
     req: Request,
     _res: Response,
@@ -14,12 +28,21 @@ export function requireAdminPermission(permissionCode: string) {
         throw new UnauthorizedError("Admin session missing.");
       }
 
-      if (!req.adminUser.permissions.has(permissionCode)) {
+      const requiredPermissions = resolveRequiredPermissions(
+        permissionResolver,
+        req
+      );
+      const missingPermissions = requiredPermissions.filter(
+        (permissionCode) => !req.adminUser!.permissions.has(permissionCode)
+      );
+
+      if (missingPermissions.length > 0) {
+        const missingLabel = missingPermissions.join(", ");
         await writeAdminAuditLog({
           adminId: req.adminUser.id,
           action: "PERMISSION_ESCALATION_ATTEMPT",
           targetType: "permission",
-          targetId: permissionCode,
+          targetId: missingLabel,
           reason: `Attempted restricted endpoint ${req.method} ${req.originalUrl}`,
           requestId: req.requestId,
           ip: req.ip,
@@ -27,7 +50,7 @@ export function requireAdminPermission(permissionCode: string) {
         });
 
         throw new ForbiddenError(
-          `Missing required permission: ${permissionCode}`,
+          `Missing required permission: ${missingLabel}`,
           "ADMIN_PERMISSION_DENIED"
         );
       }

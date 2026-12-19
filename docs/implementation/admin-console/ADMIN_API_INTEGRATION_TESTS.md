@@ -1,5 +1,7 @@
 # PukurBondhu Admin Console — Phase 12D API and Integration Tests
 
+> **AB-04 remediation update (2026-12-19):** The six live role-exposure failures and support self-grant findings recorded in this Phase 12D snapshot are fixed in AB-04: dashboard endpoints use separate `platform.*` permissions, financial/health/audit fields are omitted for unauthorized roles, and the BFF skips unauthorized requests. RBAC now passes 172/172, API security 25/25, operations 26/26, and integration 9/9. This historical report's UI-to-database gap remains open for operation modules: several console pages are still placeholders or static demo views, so the whole Admin Console is **not production-ready**. See `AB-04_PLATFORM_RBAC_AUTHORIZATION_REPORT.md`.
+
 **Test date:** 2026-12-18  
 **Overall integration result:** **PARTIAL / FAIL — Overview and auth are integrated; six role-exposure checks fail and most Admin Console modules are not wired end-to-end**
 

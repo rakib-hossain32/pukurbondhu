@@ -1,58 +1,114 @@
-# PukurBondhu Admin Console — RBAC Verification Report
+# PukurBondhu Admin Console - Platform RBAC Verification (AB-04, AB-06 current)
 
-**Source of truth:** `backend/src/database/seed-rbac.ts` (`ADMIN_PERMISSIONS`, `ROLE_PERMISSION_MAP`)  
-**Enforcement point:** `common/guards/admin-auth.guard.ts` + `common/guards/admin-permission.guard.ts` (server-side only)
+**Last updated:** 2026-12-19 (AB-06)
+**Source of truth:** `backend/src/database/seed-rbac.ts` (`ADMIN_PERMISSIONS`, `ROLE_PERMISSION_MAP`)
+**Enforcement:** `backend/src/modules/admin/auth/guards/admin-auth.guard.ts`, `admin-permission.guard.ts`, `admin-step-up.guard.ts`, and `backend/src/modules/admin/support/guards/admin-support-access.guard.ts`
+**Scope boundary:** Platform Admin RBAC only. Mobile `FarmRole` authorization is a separate domain.
 
-## 1. Roles
+## 1. Roles and MFA Policy
 
-| Role code | Name | MFA required |
-|---|---|---|
-| `SUPER_ADMIN` | Super Administrator | Yes |
-| `OPERATIONS_ADMIN` | Operations Administrator | Yes |
-| `FINANCE_ADMIN` | Finance & Billing Administrator | Yes |
-| `SUPPORT_AGENT` | Customer Support Specialist | No |
-| `CONTENT_MANAGER` | Aquaculture Content Manager | No |
+All five administrative roles require MFA at login and in `requireAdminAuth`.
 
-## 2. Permission Matrix (15 permissions × 5 roles)
+| Role code | Name | MFA required | Seeded permissions |
+|---|---|---:|---:|
+| `SUPER_ADMIN` | Super Administrator | Yes | 50 |
+| `OPERATIONS_ADMIN` | Operations Administrator | Yes | 33 |
+| `FINANCE_ADMIN` | Finance & Billing Administrator | Yes | 15 |
+| `SUPPORT_AGENT` | Customer Support Specialist | Yes | 11 |
+| `CONTENT_MANAGER` | Aquaculture Content Manager | Yes | 4 |
+
+## 2. Permission Catalog and Role Matrix
+
+Legend: `Y` = allowed; `-` = denied by default.
 
 | Permission | SUPER | OPERATIONS | FINANCE | SUPPORT | CONTENT |
 |---|:---:|:---:|:---:|:---:|:---:|
-| `admin.dashboard.read` | Y | Y | Y | Y | Y |
-| `admin.users.read` | Y | Y | – | Y | – |
-| `admin.users.manage` | Y | Y | – | – | – |
-| `admin.farms.read` | Y | Y | Y | Y | – |
-| `admin.farms.support_inspect` | Y | Y | – | Y | – |
-| `admin.subscriptions.read` | Y | Y | Y | – | – |
-| `admin.subscriptions.manage` | Y | – | Y | – | – |
-| `admin.content.manage` | Y | – | – | – | Y |
-| `admin.support.manage` | Y | Y | – | Y | – |
-| `admin.monitoring.read` | Y | Y | Y | – | – |
-| `admin.config.manage` | Y | Y | – | – | – |
-| `admin.staff.manage` | Y | – | – | – | – |
-| `admin.audit.read` | Y | Y | Y | – | – |
-| `admin.backup.read` | Y | Y | Y | – | – |
-| `admin.backup.manage` | Y | – | – | – | – |
+| `platform.dashboard.read` | Y | Y | Y | Y | Y |
+| `platform.users.read` | Y | Y | - | Y | - |
+| `platform.users.detail.read` | Y | Y | - | Y | - |
+| `platform.users.verify` | Y | Y | - | - | - |
+| `platform.users.suspend` | Y | Y | - | - | - |
+| `platform.users.restore` | Y | Y | - | - | - |
+| `platform.users.deletion.review` | Y | Y | - | - | - |
+| `platform.users.sessions.read` | Y | Y | - | - | - |
+| `platform.users.sessions.revoke` | Y | Y | - | - | - |
+| `platform.users.activity.read` | Y | Y | - | - | - |
+| `platform.farms.read` | Y | Y | Y | Y | - |
+| `platform.farms.detail.read` | Y | Y | Y | - | - |
+| `platform.farms.verify` | Y | Y | - | - | - |
+| `platform.farms.status.manage` | Y | Y | - | - | - |
+| `platform.farms.members.read` | Y | Y | - | - | - |
+| `platform.farms.activity.read` | Y | Y | - | - | - |
+| `platform.support.inspect` | Y | Y | - | Y | - |
+| `platform.subscriptions.read` | Y | Y | Y | - | - |
+| `platform.subscriptions.manage` | Y | - | Y | - | - |
+| `platform.billing.read` | Y | - | Y | - | - |
+| `platform.billing.analytics.read` | Y | - | Y | - | - |
+| `platform.plans.manage` | Y | - | Y | - | - |
+| `platform.billing.invoice.manage` | Y | - | Y | - | - |
+| `platform.billing.payment.record` | Y | - | Y | - | - |
+| `platform.billing.reconcile` | Y | - | Y | - | - |
+| `platform.billing.refund.request` | Y | - | Y | - | - |
+| `platform.billing.refund.approve` | Y | - | Y | - | - |
+| `platform.content.read` | Y | - | - | - | Y |
+| `platform.content.manage` | Y | - | - | - | Y |
+| `platform.notifications.send` | Y | - | - | - | Y |
+| `platform.support.grant.read` | Y | Y | - | - | - |
+| `platform.support.grant.request` | Y | Y | - | - | - |
+| `platform.support.grant.approve` | Y | Y | - | - | - |
+| `platform.support.grant.revoke` | Y | Y | - | - | - |
+| `platform.support.tickets.read` | Y | Y | - | Y | - |
+| `platform.support.tickets.create` | Y | Y | - | Y | - |
+| `platform.support.tickets.assign` | Y | Y | - | Y | - |
+| `platform.support.tickets.update` | Y | Y | - | Y | - |
+| `platform.support.tickets.reply` | Y | Y | - | Y | - |
+| `platform.support.tickets.notes` | Y | Y | - | Y | - |
+| `platform.monitoring.read` | Y | Y | - | - | - |
+| `platform.config.read` | Y | Y | - | - | - |
+| `platform.config.manage` | Y | Y | - | - | - |
+| `platform.staff.read` | Y | - | - | - | - |
+| `platform.staff.manage` | Y | - | - | - | - |
+| `platform.staff.roles.manage` | Y | - | - | - | - |
+| `platform.audit.read` | Y | Y | Y | - | - |
+| `platform.audit.details.read` | Y | - | - | - | - |
+| `platform.backup.read` | Y | Y | Y | - | - |
+| `platform.backup.manage` | Y | - | - | - | - |
+
+Notes:
+
+- `FINANCE_ADMIN` deliberately does not hold `platform.monitoring.read`, staff, user administration, support, content, or configuration management permissions.
+- `FINANCE_ADMIN` may read field-filtered farm detail (`platform.farms.detail.read`) and subscription metadata, but receives no owner PII beyond masked fields and no membership/activity administration.
+- `SUPPORT_AGENT` holds no subscription/billing, monitoring, configuration, staff, audit, content, farm-detail, or grant-request/approve/revoke permissions; farm access remains grant-bound support inspection.
+- `CONTENT_MANAGER` holds only dashboard and content/notification permissions.
+- Six billing-lifecycle permissions are seeded for concurrent billing-domain work; concurrent AB-07 now exposes `/api/v1/admin/billing/*` routes protected by `requireAdminPermission` and recent step-up for mutations. AB-04 did not own or audit those routes.
+- AB-06 added 10 user/farm lifecycle permissions, bringing the catalog from 40 to 50; the current totals above reflect that update.
 
 ## 3. Enforcement Rules
 
-1. **Authentication guard (`requireAdminAuth`)** — verifies JWT signature/audience (`pukurbondhu-admin`), `tokenType === "admin_access"`, session existence, token-hash equality, expiry, non-revocation, account `ACTIVE`, and MFA completion for roles with `requiresMfa` or enabled MFA.
-2. **Permission guard (`requireAdminPermission`)** — checks `req.adminUser.permissions` (derived from DB role-permission rows on every request, not from the token). Denial writes `PERMISSION_ESCALATION_ATTEMPT` (`result=DENIED`) and returns 403 `ADMIN_PERMISSION_DENIED`.
-3. **MFA challenge isolation** — tokens issued after password verification have `tokenType: "admin_mfa_challenge"`; protected routes reject them with 403 `MFA_VERIFICATION_REQUIRED`. Only `/mfa/enroll` and `/mfa/verify` accept them.
-4. **Privilege-escalation guards (staff module)** — only an existing `SUPER_ADMIN` may create a `SUPER_ADMIN` or modify an account that is/has been `SUPER_ADMIN`; administrators cannot suspend their own account; role change/suspension revokes the target's active sessions inside the same transaction.
-5. **Scoped data access** — support agents can only inspect a farm when a valid, unexpired `SupportAccessGrant` exists for that admin+farm and an `x-support-reason` header is supplied; inspection responses are finance/PII-redacted (`FINANCE_AND_OWNER_PII_REDACTED`).
-6. **Frontend hiding is irrelevant** — every `/api/v1/admin/*` endpoint (except auth login/MFA) attaches `requireAdminAuth` and the required permission at the router layer; the admin UI does not yet implement auth, but backend access is already closed without a valid session and permission.
+1. **Authentication (`requireAdminAuth`)** - verifies JWT signature, issuer, audience, `tokenType === "admin_access"`, session existence, token-hash equality, expiry, non-revocation, account `ACTIVE`, and MFA completion.
+2. **Permission guard (`requireAdminPermission`)** - checks `req.adminUser.permissions`, loaded from PostgreSQL role-permission rows on every request. Client headers/body claims are ignored. Denials write `PERMISSION_ESCALATION_ATTEMPT` (`result=DENIED`) and return 403 `ADMIN_PERMISSION_DENIED`.
+3. **Step-up guard (`requireRecentAdminStepUp`)** - sensitive mutations and support inspection require a step-up verification within 10 minutes; stale sessions receive 403 `STEP_UP_REQUIRED`.
+4. **Support grant enforcement** - every farm inspection, including `SUPER_ADMIN`, requires an approved, unexpired, unrevoked, ticket-bound grant for the exact admin + farm, an active ticket for that farm, recent step-up, and `x-support-reason` (minimum 8 characters).
+5. **Actor separation** - requesters cannot approve their own grants; targets cannot approve their own grants; target admins must be active and hold `platform.support.inspect`. Database CHECK constraints mirror approved-grant separation.
+6. **Staff privilege ceiling** - only a `SUPER_ADMIN` can create or modify a `SUPER_ADMIN`; a role can only be assigned when all its permissions are held by the actor; self-suspension is blocked; role changes/suspensions revoke the target's active sessions transactionally.
+7. **Field-level least privilege** - dashboard metric groups, farm subscription metadata, subscription prices/history, audit `beforeJson`/`afterJson`, and internal ticket notes are omitted unless the caller has the corresponding permission.
+8. **Frontend defense in depth** - the BFF skips calls the actor cannot make and the UI hides inaccessible sections/navigation. Frontend visibility is never the authorization boundary.
 
 ## 4. Verified Through Tests
 
-| Verification | Test |
+| Verification | Test / result |
 |---|---|
-| All 5 roles authenticate; role-specific access allowed/denied (e.g. OPS cannot update subscriptions; FINANCE cannot manage staff; CONTENT cannot read users/audit; SUPPORT cannot read audit) | `tests/04-admin-rbac-audit-and-monitoring.test.ts` |
-| Escalation attempt by SUPPORT creating SUPER_ADMIN → 403 and audited denial | `tests/04` |
-| OPS modifying subscription → 403; FINANCE modifying subscription → 200 with audit | `tests/04` |
-| Challenge token blocked from `/admin/dashboard/overview` (403) and revoked session blocked on `/admin/auth/me` (401) | `tests/03` |
-| Cross-domain token rejection (mobile token on admin API → 401; admin token on mobile API → 401) | `tests/03` |
-| Support agent without permission on content/config/backup → 403 (audited escalation attempts) | `tests/05` |
-| Support farm inspection without grant → 403; with grant + reason → 200 redacted | `tests/04` |
-| Staff list never exposes `passwordHash` / `secretEncrypted` | `tests/04` |
+| 50-permission catalog, role mappings, universal MFA, FarmRole isolation | `tests/10-ab04-platform-rbac-authorization.test.ts` - PASS |
+| All five roles allowed/denied on sensitive read surfaces | AB-04 suite + `phase12d-rbac-matrix-audit.ts` (172/172) - PASS |
+| Self-grant, self-approval, target approval, wrong-farm ticket, closed ticket, expired/revoked grant | AB-04 suite - PASS |
+| Least-privilege dashboard/farm/subscription/audit field filtering | AB-04 suite + RBAC policy checks - PASS |
+| Staff privilege escalation, SUPER_ADMIN protection, self-suspension, session revocation | AB-04 suite - PASS |
+| Deleted-user immutability, membership anonymization, forged claims, token separation, logout reuse | AB-04 suite - PASS |
+| AB-06 user/farm allow-deny matrix, field filtering, verification, sessions, deletion transaction, farm lifecycle and activity | `tests/13-ab06-user-farm-management.test.ts` - 8/8 PASS |
+| Authentication/session negative tests | `phase12d-run-audit.ts auth --strict` (15/15) - PASS |
+| API security negative tests | `phase12d-run-audit.ts api --strict` (25/25) - PASS |
+| Operations/privacy checks | `phase12d-run-audit.ts operations --strict` (26/26) - PASS |
+| Integration and rate-limit checks | `phase12d-integration-audit.ts` (9/9), `phase12d-rate-limit-audit.ts` (1/1) - PASS |
+| Full backend regression | 24 test files, 97 tests - PASS |
 
-**Result:** All RBAC tests pass (`npm test`: 14 files / 33 tests).
+**Current RBAC result:** **PASS** for AB-04 and AB-06 authorization scope. Full AB-06 details are in `AB-06_USER_AND_FARM_MANAGEMENT_REPORT.md`; AB-04 details and residual release blockers are in `AB-04_PLATFORM_RBAC_AUTHORIZATION_REPORT.md`.

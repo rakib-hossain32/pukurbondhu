@@ -16,7 +16,8 @@ export class AdminDashboardController {
   ): Promise<void> => {
     try {
       const result = await this.service.getOverview(
-        (req.validatedQuery ?? {}) as Record<string, unknown>
+        (req.validatedQuery ?? {}) as Record<string, unknown>,
+        req.adminUser!
       );
       res.status(200).json({ ...result, requestId: req.requestId });
     } catch (err) {
@@ -87,7 +88,8 @@ export class AdminDashboardController {
   ): Promise<void> => {
     try {
       const result = await this.service.getRecentActivities(
-        (req.validatedQuery ?? {}) as Record<string, unknown>
+        (req.validatedQuery ?? {}) as Record<string, unknown>,
+        req.adminUser!
       );
       res.status(200).json({ ...result, requestId: req.requestId });
     } catch (err) {

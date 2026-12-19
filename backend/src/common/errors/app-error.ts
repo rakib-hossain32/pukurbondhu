@@ -22,6 +22,12 @@ export class AppError extends Error {
   }
 }
 
+export class DomainConflictError extends AppError {
+  constructor(code: string, message: string, details?: unknown) {
+    super(409, code, message, { details });
+  }
+}
+
 export class ValidationError extends AppError {
   constructor(
     message = "তথ্য যাচাইয়ে ত্রুটি রয়েছে।",
@@ -55,6 +61,12 @@ export class NotFoundError extends AppError {
 export class ConflictError extends AppError {
   constructor(message = "তথ্যে সংস্করণ বিরোধ বা ডুপ্লিকেট পাওয়া গেছে।", details?: unknown) {
     super(409, "CONFLICT", message, { details });
+  }
+}
+
+export class CurrencyMismatchError extends AppError {
+  constructor(message = "Currency does not match the billing record.") {
+    super(422, "CURRENCY_MISMATCH", message);
   }
 }
 

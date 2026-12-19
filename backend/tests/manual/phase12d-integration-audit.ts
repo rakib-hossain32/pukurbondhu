@@ -13,6 +13,7 @@ import {
   createFarmerWithFarm,
   createFiveAdmins,
 } from "./phase12d-audit-fixtures.js";
+import { evaluateBackupEvidence } from "../../src/common/domain/backup-evidence.js";
 
 function numericRecord(value: unknown): Record<string, number> {
   const result: Record<string, number> = {};
@@ -529,8 +530,11 @@ async function main(): Promise<void> {
     const syncQueue = objectOf(monitoringBody.syncQueue);
     const failedSyncRows = arrayOf(monitoringBody.failedSynchronization);
     const backupStatus = objectOf(monitoringBody.backupStatus);
+    const expectedBackupStatus = latestBackup
+      ? evaluateBackupEvidence(latestBackup).status
+      : null;
     const backupMatches = latestBackup
-      ? backupStatus.status === latestBackup.status &&
+      ? backupStatus.status === expectedBackupStatus &&
         backupStatus.lastBackupAt === latestBackup.createdAt.toISOString()
       : backupStatus.status === "NOT_CONFIGURED" ||
         backupStatus.status === "NO_RUNS_RECORDED";

@@ -15,6 +15,8 @@ export type SidebarNavItem = {
 	subtitle?: string;
 	icon?: LucideIcon;
 	badge?: string;
+	permission?: string;
+	anyPermissions?: readonly string[];
 	subItems?: SidebarNavItem[];
 };
 

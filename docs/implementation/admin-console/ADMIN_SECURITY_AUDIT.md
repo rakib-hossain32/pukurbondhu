@@ -2,6 +2,8 @@
 
 > **AB-03 remediation update (2026-12-19):** Authentication findings `AUTH-11`/`AUTH-12`/`AUTH-13`, MFA coverage for `SUPPORT_AGENT`/`CONTENT_MANAGER`, challenge binding/replay, step-up, password change, and secret hygiene were remediated and re-verified. Phase 12D auth is now 15/15 pass and the rate-limit suite is 1/1 pass. This report's historical audit counts remain as recorded; see `AB-03_ADMIN_AUTHENTICATION_SECURITY_REPORT.md`. The Admin Console is still **not production-ready** because Critical/High RBAC, API-security, and privacy failures remain outside AB-03 scope.
 
+> **AB-04 remediation update (2026-12-19):** AB-04 replaced legacy `admin.*` permissions with the granular `platform.*` catalog, enforced deny-by-default backend checks, removed SUPPORT_AGENT self-grant, added independently approved ticket-bound support grants, gated dashboard/financial/audit/health fields, enforced staff privilege ceilings and recent step-up, and closed deleted-user reactivation. Current results: AB-04 suite 8/8, API security 25/25, RBAC 172/172, operations 26/26, integration 9/9, rate-limit 1/1. The historical Phase 12D FAIL counts below remain as the original audit record. AB-04 authorization is ready for AB-05, but the whole Admin Console is still **not production-ready** due to remaining UI placeholders, static support UI, provider configuration, and AB-03 deployment prerequisites. The backend full suite currently passes 77/77. See `AB-04_PLATFORM_RBAC_AUTHORIZATION_REPORT.md`.
+
 **Audit date:** 2026-12-18  
 **Auditor role:** Principal Application Security Engineer / QA Architect  
 **Decision:** **FAIL — NOT PRODUCTION-READY**

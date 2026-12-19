@@ -1,8 +1,11 @@
 import {
   CampaignStatus,
+  FarmRole,
   SpeciesCategory,
+  SubscriptionPlan,
   type Prisma,
 } from "../../../../../generated/prisma/client.js";
+import { ConflictError } from "../../../../common/errors/app-error.js";
 import { getPrisma } from "../../../../database/prisma-client.js";
 import type {
   CreateAnnouncementInput,
@@ -101,11 +104,62 @@ export class AdminContentRepository {
     });
   }
 
-  findActiveUserIds(take: number) {
+  findActiveUserIdsForCampaign(campaign: {
+    targetRole: string;
+    targetDistrict: string | null;
+    targetPlan: string | null;
+  }) {
+    const where: Prisma.UserWhereInput = { status: "ACTIVE" };
+    const targetRole = campaign.targetRole.trim().toUpperCase();
+    if (targetRole !== "ALL") {
+      if (!Object.values(FarmRole).includes(targetRole as FarmRole)) {
+        return Promise.resolve([]);
+      }
+      where.activeRole = targetRole as FarmRole;
+    }
+
+    const targetDistrict = campaign.targetDistrict?.trim();
+    const targetPlan = campaign.targetPlan?.trim().toUpperCase();
+    if (targetDistrict || targetPlan) {
+      if (
+        targetPlan &&
+        !Object.values(SubscriptionPlan).includes(
+          targetPlan as SubscriptionPlan
+        )
+      ) {
+        return Promise.resolve([]);
+      }
+
+      const farmWhere: Prisma.FarmWhereInput = { status: "ACTIVE" };
+      if (targetDistrict) {
+        farmWhere.districtBn = {
+          equals: targetDistrict,
+          mode: "insensitive",
+        };
+      }
+      if (targetPlan) {
+        farmWhere.subscription = {
+          is: { plan: targetPlan as SubscriptionPlan },
+        };
+      }
+
+      where.OR = [
+        { ownedFarms: { some: farmWhere } },
+        {
+          memberships: {
+            some: {
+              status: "ACTIVE",
+              inviteStatus: "ACCEPTED",
+              farm: { is: farmWhere },
+            },
+          },
+        },
+      ];
+    }
+
     return getPrisma().user.findMany({
-      where: { status: "ACTIVE" },
+      where,
       select: { id: true },
-      take,
     });
   }
 
@@ -117,12 +171,34 @@ export class AdminContentRepository {
         titleBn: string;
         bodyBn: string;
         targetRole: string;
+        targetDistrict: string | null;
+        targetPlan: string | null;
       };
       targetUserIds: string[];
       fcmReady: boolean;
     }
   ) {
     const { campaign, targetUserIds, fcmReady } = params;
+    const status = (fcmReady
+      ? "SENT"
+      : "PARTIAL_NOT_CONFIGURED") as CampaignStatus;
+    const claimed = await tx.notificationCampaign.updateMany({
+      where: {
+        id: campaign.id,
+        status: { in: ["DRAFT", "SCHEDULED"] },
+        sentAt: null,
+      },
+      data: {
+        status,
+        sentAt: new Date(),
+        inAppDeliveredCount: targetUserIds.length,
+        pushStatus: fcmReady ? "SENT" : "NOT_CONFIGURED",
+      },
+    });
+    if (claimed.count !== 1) {
+      throw new ConflictError("Notification campaign has already been dispatched.");
+    }
+
     if (targetUserIds.length > 0) {
       await tx.notification.createMany({
         data: targetUserIds.map((userId) => ({
@@ -136,14 +212,8 @@ export class AdminContentRepository {
       });
     }
 
-    return tx.notificationCampaign.update({
+    return tx.notificationCampaign.findUniqueOrThrow({
       where: { id: campaign.id },
-      data: {
-        status: (fcmReady ? "SENT" : "PARTIAL_NOT_CONFIGURED") as CampaignStatus,
-        sentAt: new Date(),
-        inAppDeliveredCount: targetUserIds.length,
-        pushStatus: fcmReady ? "SENT" : "NOT_CONFIGURED",
-      },
     });
   }
 }

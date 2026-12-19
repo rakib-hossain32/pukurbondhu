@@ -1,5 +1,7 @@
 # PukurBondhu Admin Console — Phase 12D Role Permission Test Results
 
+> **AB-04 remediation update (2026-12-19):** This document is the historical Phase 12D snapshot (15 legacy `admin.*` permissions; FAIL 156/161). AB-04 now defines 40 `platform.*` permissions with deny-by-default mappings: SUPER_ADMIN 40, OPERATIONS_ADMIN 23, FINANCE_ADMIN 14, SUPPORT_AGENT 10, CONTENT_MANAGER 4. SUPPORT_AGENT has no grant request/approve/revoke permission and cannot self-grant; all five roles require MFA. The current RBAC audit passes **172/172**, and the AB-04 suite passes **8/8**. Use `ADMIN_RBAC_VERIFICATION.md` and `AB-04_PLATFORM_RBAC_AUTHORIZATION_REPORT.md` for current matrices; the FAIL findings below are retained only as historical evidence.
+
 **Test date:** 2026-12-18  
 **Source of truth:** `backend/src/database/seed-rbac.ts` (`ADMIN_PERMISSIONS`, `ROLE_PERMISSION_MAP`)  
 **Runtime enforcement:** `backend/src/common/guards/admin-auth.guard.ts`, `admin-permission.guard.ts`, `admin-support-access.guard.ts`  

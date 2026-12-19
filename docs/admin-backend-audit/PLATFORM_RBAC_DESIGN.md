@@ -5,6 +5,8 @@
 **Scope:** Target authorization model for the Web Admin Console
 **Mode:** Design proposal only. No permission, seed, guard, route, or schema was changed.
 
+> **Implementation note (AB-04, 2026-12-19):** This AB-01 document is the original target design. Its core model was implemented by AB-04: 40 `platform.*` permissions, five role mappings, deny-by-default backend guards, field filtering, staff privilege ceilings, and the independently approved ticket-bound support-grant lifecycle. Legacy `admin.*` codes and pre-AB-04 findings below describe the starting state, not current behavior. See `docs/implementation/admin-console/AB-04_PLATFORM_RBAC_AUTHORIZATION_REPORT.md` and `ADMIN_RBAC_VERIFICATION.md`.
+
 ## 1. Current State
 
 ### 1.1 Verified Authorization Model

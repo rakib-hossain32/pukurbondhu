@@ -205,16 +205,25 @@ describe("Admin RBAC Matrix, Escalation Guards, Privacy, Dashboard Aggregation &
       })
       .expect(201);
 
-    await request(h.app)
+    const pendingGrantRes = await request(h.app)
       .post(`/api/v1/admin/farms/${farmId}/support-access-grants`)
       .set("Authorization", `Bearer ${opsAdmin.accessToken}`)
       .send({
         targetAdminId: supportAgent.adminAccount.id,
         ticketId: ticketRes.body.ticket.id,
         durationMinutes: 30,
-        reason: "Approve sync diagnostic read for ticket",
+        reason: "Request sync diagnostic read for ticket",
       })
       .expect(201);
+    expect(pendingGrantRes.body.grant.status).toBe("PENDING");
+
+    await request(h.app)
+      .post(
+        `/api/v1/admin/farms/${farmId}/support-access-grants/${pendingGrantRes.body.grant.id}/approve`
+      )
+      .set("Authorization", `Bearer ${superAdmin.accessToken}`)
+      .send({ reason: "Independent approval for ticket diagnostics" })
+      .expect(200);
 
     const inspectRes = await request(h.app)
       .get(`/api/v1/admin/farms/${farmId}/support-inspect`)

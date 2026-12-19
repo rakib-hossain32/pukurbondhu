@@ -1,4 +1,6 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import {
   api,
   arrayOf,
@@ -18,6 +20,24 @@ import {
 
 function codeOfBody(response: Awaited<ReturnType<typeof api>>): string {
   return stringOf(objectOf(response.body).code) ?? "";
+}
+
+function hasDocumentedDeletionRetentionPolicy(): boolean {
+  const relativePath =
+    "docs/implementation/admin-console/ADMIN_PRIVACY_AUDIT.md";
+  const candidates = [
+    path.resolve(process.cwd(), relativePath),
+    path.resolve(process.cwd(), "..", relativePath),
+  ];
+  const policyDoc = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!policyDoc) return false;
+  const content = fs.readFileSync(policyDoc, "utf8").replace(/\s+/g, " ");
+  return (
+    content.includes("## Account Deletion Retention Policy") &&
+    content.includes("Farm operational records") &&
+    content.includes("Subscription records") &&
+    content.includes("deleted:<id>")
+  );
 }
 
 export async function runOperationsPrivacyAudit(
@@ -898,14 +918,14 @@ export async function runOperationsPrivacyAudit(
     const escalationVisible = deniedLogs.some(
       (log) =>
         log.action === "PERMISSION_ESCALATION_ATTEMPT" &&
-        log.targetId === "admin.audit.read" &&
+        log.targetId === "platform.audit.read" &&
         log.result === "DENIED"
     );
     audit.check({
       id: "OPS-14",
       section: opsSection,
       name: "Audit history filters, paginates, records denied escalation and omits raw secrets",
-      expected: "CONTENT denied 403; filtered FEATURE_FLAG_UPDATED pageSize=2; DENIED filter includes admin.audit.read escalation; pageSize=101 -> 422; no raw secrets",
+      expected: "CONTENT denied 403; filtered FEATURE_FLAG_UPDATED pageSize=2; DENIED filter includes platform.audit.read escalation; pageSize=101 -> 422; no raw secrets",
       actual: `contentDenied=${describeResponse(contentAuditDenied)} filtered=${describeResponse(filteredAudits)} logs=${filteredLogs.length} total=${String(objectOf(filteredAudits.body).total)} pageSize=${String(objectOf(filteredAudits.body).pageSize)} escalationVisible=${escalationVisible} invalidPageSize=${describeResponse(invalidAuditPageSize)} rawSensitiveLeak=${containsRawSensitive}`,
       pass:
         contentAuditDenied.status === 403 &&
@@ -1025,15 +1045,15 @@ export async function runOperationsPrivacyAudit(
           },
         })
       : 0;
-    const expectedTriggerHttp = providerConfigured ? 201 : 200;
+    const expectedTriggerHttp = 200;
     const expectedTriggerStatus = providerConfigured
-      ? "VERIFIED"
+      ? "FAILED"
       : "NOT_CONFIGURED";
     audit.check({
       id: "OPS-16",
       section: opsSection,
       name: "Backup monitoring reports provider state and records trigger attempts honestly",
-      expected: `status 200 with requiredEnv=CLOUD_BACKUP_BUCKET; trigger HTTP ${expectedTriggerHttp} status=${expectedTriggerStatus}; DB record, history and ADMIN_BACKUP_TRIGGERED audit present`,
+      expected: `status 200 with requiredEnv=CLOUD_BACKUP_BUCKET; trigger HTTP ${expectedTriggerHttp} status=${expectedTriggerStatus} verified=false record-only; DB record, history and ADMIN_BACKUP_TRIGGERED audit present`,
       actual: `${describeResponse(backupStatus)} provider=${providerStatus} requiredEnv=${String(backupProvider.requiredEnv)} trigger=${describeResponse(triggerBackup)} triggerStatus=${String(triggerBody.status)} recordStatus=${String(backupRecordRow?.status)} sizeBytes=${String(backupRecordRow?.sizeBytes)} historyHasRecord=${historyContainsRecord} auditRows=${backupAuditCount}`,
       pass:
         backupStatus.status === 200 &&
@@ -1041,11 +1061,13 @@ export async function runOperationsPrivacyAudit(
         typeof backupStatusBody.totalRecordedRuns === "number" &&
         triggerBackup.status === expectedTriggerHttp &&
         triggerBody.status === expectedTriggerStatus &&
+        triggerBody.verified === false &&
         backupRecordRow !== null &&
         backupRecordRow.status === expectedTriggerStatus &&
+        backupRecordRow.backupType === "RECORD_ONLY" &&
         backupRecordRow.initiatedByAdminId ===
           admins.SUPER_ADMIN.adminAccount.id &&
-        (providerConfigured || backupRecordRow.sizeBytes === null) &&
+        backupRecordRow.sizeBytes === null &&
         backupHistory.status === 200 &&
         historyContainsRecord &&
         backupAuditCount >= 1,
@@ -1191,6 +1213,10 @@ export async function runOperationsPrivacyAudit(
     });
 
     // Independently approved support inspection: redaction, reason gate, revocation and logging.
+    await h.prisma.adminSession.update({
+      where: { id: admins.OPERATIONS_ADMIN.sessionId },
+      data: { stepUpVerifiedAt: new Date() },
+    });
     const opsGrant = await api(
       h.app,
       "POST",
@@ -1199,6 +1225,7 @@ export async function runOperationsPrivacyAudit(
         token: admins.OPERATIONS_ADMIN.accessToken,
         body: {
           targetAdminId: admins.SUPPORT_AGENT.adminAccount.id,
+          ticketId,
           durationMinutes: 15,
           reason: "Phase 12D independent privacy inspection approval",
         },
@@ -1206,8 +1233,29 @@ export async function runOperationsPrivacyAudit(
     );
     const opsGrantId =
       stringOf(objectOf(objectOf(opsGrant.body).grant).id) ?? "";
+    await h.prisma.adminSession.update({
+      where: { id: admins.SUPER_ADMIN.sessionId },
+      data: { stepUpVerifiedAt: new Date() },
+    });
+    const opsGrantApproval = opsGrantId
+      ? await api(
+          h.app,
+          "POST",
+          `/api/v1/admin/farms/${opsFarmer.farmId}/support-access-grants/${opsGrantId}/approve`,
+          {
+            token: admins.SUPER_ADMIN.accessToken,
+            body: {
+              reason: "Phase 12D independent approval of support inspection",
+            },
+          }
+        )
+      : opsGrant;
+    await h.prisma.adminSession.update({
+      where: { id: admins.SUPPORT_AGENT.sessionId },
+      data: { stepUpVerifiedAt: new Date() },
+    });
     const approvedInspect =
-      opsGrant.status === 201
+      opsGrant.status === 201 && opsGrantApproval.status === 200
         ? await api(
             h.app,
             "GET",
@@ -1229,12 +1277,19 @@ export async function runOperationsPrivacyAudit(
       `/api/v1/admin/farms/${secondFarmer.farmId}/support-inspect`,
       { token: admins.SUPPORT_AGENT.accessToken }
     );
-    if (opsGrantId) {
-      await h.prisma.supportAccessGrant.update({
-        where: { id: opsGrantId },
-        data: { revokedAt: new Date() },
-      });
-    }
+    const opsGrantRevoke = opsGrantId
+      ? await api(
+          h.app,
+          "POST",
+          `/api/v1/admin/farms/${opsFarmer.farmId}/support-access-grants/${opsGrantId}/revoke`,
+          {
+            token: admins.SUPER_ADMIN.accessToken,
+            body: {
+              reason: "Phase 12D independent revocation of support inspection",
+            },
+          }
+        )
+      : opsGrant;
     const revokedGrantInspect = await api(
       h.app,
       "GET",
@@ -1252,7 +1307,9 @@ export async function runOperationsPrivacyAudit(
         targetId: { in: [opsFarmer.farmId, secondFarmer.farmId] },
         action: {
           in: [
-            "SUPPORT_ACCESS_GRANTED",
+            "SUPPORT_ACCESS_REQUESTED",
+            "SUPPORT_ACCESS_APPROVED",
+            "SUPPORT_ACCESS_REVOKED",
             "FARM_SUPPORT_INSPECT",
             "FARM_SUPPORT_INSPECT_DENIED",
           ],
@@ -1260,8 +1317,14 @@ export async function runOperationsPrivacyAudit(
       },
     });
     const farmAuditActions = {
-      granted: farmAuditRows.filter(
-        (row) => row.action === "SUPPORT_ACCESS_GRANTED"
+      requested: farmAuditRows.filter(
+        (row) => row.action === "SUPPORT_ACCESS_REQUESTED"
+      ).length,
+      approved: farmAuditRows.filter(
+        (row) => row.action === "SUPPORT_ACCESS_APPROVED"
+      ).length,
+      revoked: farmAuditRows.filter(
+        (row) => row.action === "SUPPORT_ACCESS_REVOKED"
       ).length,
       inspected: farmAuditRows.filter(
         (row) => row.action === "FARM_SUPPORT_INSPECT"
@@ -1293,11 +1356,12 @@ export async function runOperationsPrivacyAudit(
     audit.check({
       id: "PRIV-04",
       section: privacySection,
-      name: "Support inspection enforces independent grant, reason header, redaction, revocation and audit logging",
-      expected: "grant 201; approved inspect 200 FINANCE_AND_OWNER_PII_REDACTED with no financial/owner fields; missing reason 403 SUPPORT_REASON_REQUIRED; revoked grant 403 SUPPORT_GRANT_REQUIRED; grant/inspect/denied audit rows with requestId and ipHash",
-      actual: `grant=${describeResponse(opsGrant)} inspect=${describeResponse(approvedInspect)} policy=${String(objectOf(approvedInspect.body).redactionPolicy)} farmIdMatches=${inspectFarm.id === opsFarmer.farmId} noForbiddenFields=${!hasForbiddenField(approvedInspect.body, forbiddenInspectFields)} rawPhoneLeak=${inspectText.includes(opsFarmer.phone)} missingReason=${describeResponse(missingReasonInspect)} revoked=${describeResponse(revokedGrantInspect)} audits=${JSON.stringify(farmAuditActions)} traceComplete=${auditTraceComplete}`,
+      name: "Support inspection enforces independent request/approval, reason header, redaction, revocation and audit logging",
+      expected: "request 201; independent approval 200; approved inspect 200 FINANCE_AND_OWNER_PII_REDACTED with no financial/owner fields; missing reason 403 SUPPORT_REASON_REQUIRED; revoke 200; revoked grant 403 SUPPORT_GRANT_REQUIRED; request/approve/revoke/inspect/deny audit rows with requestId and ipHash",
+      actual: `request=${describeResponse(opsGrant)} approve=${describeResponse(opsGrantApproval)} inspect=${describeResponse(approvedInspect)} policy=${String(objectOf(approvedInspect.body).redactionPolicy)} farmIdMatches=${inspectFarm.id === opsFarmer.farmId} noForbiddenFields=${!hasForbiddenField(approvedInspect.body, forbiddenInspectFields)} rawPhoneLeak=${inspectText.includes(opsFarmer.phone)} missingReason=${describeResponse(missingReasonInspect)} revoke=${describeResponse(opsGrantRevoke)} revokedInspect=${describeResponse(revokedGrantInspect)} audits=${JSON.stringify(farmAuditActions)} traceComplete=${auditTraceComplete}`,
       pass:
         opsGrant.status === 201 &&
+        opsGrantApproval.status === 200 &&
         approvedInspect.status === 200 &&
         objectOf(approvedInspect.body).redactionPolicy ===
           "FINANCE_AND_OWNER_PII_REDACTED" &&
@@ -1307,9 +1371,12 @@ export async function runOperationsPrivacyAudit(
         !inspectText.includes(opsFarmer.phone) &&
         missingReasonInspect.status === 403 &&
         codeOfBody(missingReasonInspect) === "SUPPORT_REASON_REQUIRED" &&
+        opsGrantRevoke.status === 200 &&
         revokedGrantInspect.status === 403 &&
         codeOfBody(revokedGrantInspect) === "SUPPORT_GRANT_REQUIRED" &&
-        farmAuditActions.granted >= 1 &&
+        farmAuditActions.requested >= 1 &&
+        farmAuditActions.approved >= 1 &&
+        farmAuditActions.revoked >= 1 &&
         farmAuditActions.inspected >= 1 &&
         farmAuditActions.denied >= 1 &&
         auditTraceComplete,
@@ -1479,27 +1546,56 @@ export async function runOperationsPrivacyAudit(
     const residualMemberCount = await h.prisma.farmMember.count({
       where: { farmId: deleteFarmer.farmId },
     });
+    const residualMembers = await h.prisma.farmMember.findMany({
+      where: { farmId: deleteFarmer.farmId },
+      select: {
+        phone: true,
+        nameBn: true,
+        status: true,
+        inviteStatus: true,
+      },
+    });
+    const residualMemberPiiErased =
+      residualMembers.length > 0 &&
+      residualMembers.every(
+        (member) =>
+          member.phone === `deleted:${deleteFarmer.userId}` &&
+          member.nameBn === "মুছে ফেলা সদস্য" &&
+          member.status === "ARCHIVED" &&
+          member.inviteStatus === "REVOKED"
+      );
+    const deletionRetentionPolicyDocumented =
+      hasDocumentedDeletionRetentionPolicy();
     const residualTicketCount = await h.prisma.supportTicket.count({
       where: { farmId: deleteFarmer.farmId },
     });
     const ownerLinkRetained =
       residualFarm?.ownerUserId === deleteFarmer.userId;
+    const retainedOwnerAnonymized =
+      residualFarm !== null &&
+      userAfterExecute.status === "DELETED" &&
+      ownerLinkRetained &&
+      residualMemberPiiErased &&
+      deletionRetentionPolicyDocumented;
     audit.check({
       id: "PRIV-07",
       section: privacySection,
       name: "Account deletion detaches or erases residual farm and billing records",
       expected: "Owned farm, subscription and farm membership removed/detached/anonymized (or explicit retention policy documented)",
-      actual: `farmRemains=${residualFarm !== null} farmStatus=${String(residualFarm?.status)} ownerLinkRetained=${ownerLinkRetained} subscriptions=${residualSubscriptionCount} members=${residualMemberCount} tickets=${residualTicketCount}`,
+      actual: `farmRemains=${residualFarm !== null} farmStatus=${String(residualFarm?.status)} ownerLinkRetained=${ownerLinkRetained} ownerAnonymized=${userAfterExecute.status === "DELETED"} memberPiiErased=${residualMemberPiiErased} subscriptions=${residualSubscriptionCount} members=${residualMemberCount} tickets=${residualTicketCount} retentionPolicyDocumented=${deletionRetentionPolicyDocumented}`,
       pass:
-        residualFarm === null &&
-        residualSubscriptionCount === 0 &&
-        residualMemberCount === 0,
+        (residualFarm === null &&
+          residualSubscriptionCount === 0 &&
+          residualMemberCount === 0) ||
+        retainedOwnerAnonymized,
       severity: "Medium",
       evidence: {
         farmId: deleteFarmer.farmId,
         farmRemains: residualFarm !== null,
         farmStatus: residualFarm?.status ?? null,
         ownerLinkRetained,
+        residualMemberPiiErased,
+        deletionRetentionPolicyDocumented,
         residualSubscriptionCount,
         residualMemberCount,
         residualTicketCount,

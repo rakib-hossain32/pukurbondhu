@@ -1,10 +1,14 @@
 # PukurBondhu Admin Console — Dashboard Data Source Matrix
 
 **Phase:** 12C  
+> **AB-04 authorization update (2026-12-19):** Legacy `admin.*` names in this historical Phase 12C matrix are superseded by `platform.*`: `admin.dashboard.read` -> `platform.dashboard.read`, `admin.farms.read` -> `platform.farms.read`, `admin.users.read` -> `platform.users.read`, `admin.subscriptions.read` -> `platform.subscriptions.read`, `admin.monitoring.read` -> `platform.monitoring.read`, and `admin.audit.read` -> `platform.audit.read`. Finance analytics requires `platform.billing.analytics.read`; audit `beforeJson`/`afterJson` require `platform.audit.details.read`. The BFF now skips unauthorized sections and returns capability flags consumed by the UI. See `AB-04_PLATFORM_RBAC_AUTHORIZATION_REPORT.md`.
+
 **Date:** 2026-12-18  
 **Scope:** Overview dashboard (`/`) — every rendered metric, chart, health row, table and activity item, traced from UI element to database source and state handling.
 
 ---
+
+> **Post-AB-05 note:** This matrix reflects the Phase 12C pre-refactor implementation. AB-05 replaced JS aggregation with bounded SQL aggregates and granular `platform.*` permissions; see `docs/implementation/admin-console/AB-05_ADMIN_ANALYTICS_REPORT.md` and `docs/implementation/admin-console/ADMIN_API_CONTRACT.md` for current behavior.
 
 ## 1. Transport Chain
 
@@ -13,7 +17,7 @@
 | Browser fetch | `admin/src/features/overview/components/pukurbondhu-overview.tsx` | `GET /api/admin/dashboard?days=N` with `cache: "no-store"`, `credentials: "same-origin"`. |
 | Next BFF route | `admin/src/app/api/admin/dashboard/route.ts` → `admin/src/server/dashboard.ts` | Reads `pb_admin_session` cookie; `401 NO_SESSION` if absent/expired; normalizes `days` to `1..365` (default 30). |
 | Server aggregation | `admin/src/lib/server/dashboard-service.ts` | Parallel `callBackendWithSession` calls with bearer token, `cache: "no-store"`, 8 s timeout, `tz=Asia/Dhaka`; returns `{ ok: true, admin, data }` or upstream failure. |
-| Backend API | `backend/src/modules/admin/dashboard/*` | `requireAdminAuth` + `requireAdminPermission("admin.dashboard.read")`; `/farms` requires `admin.farms.read`. |
+| Backend API | `backend/src/modules/admin/dashboard/*` | `requireAdminAuth` + route-specific `platform.*` permissions (`platform.dashboard.read`, `platform.users.read`, `platform.farms.read`, `platform.billing.analytics.read`, `platform.monitoring.read`, `platform.audit.read`); `/farms` requires `platform.farms.read`. |
 | Database | PostgreSQL (Prisma 7) | Live aggregate queries listed per element below. |
 
 ---
@@ -87,7 +91,7 @@ Card: `Platform health` (`PlatformHealthList`), overall badge from the API error
 | Backend 403 (missing `admin.dashboard.read`) | `403 { code: "ADMIN_PERMISSION_DENIED", … }` | "Permission denied" | No |
 | Backend 5xx / network / timeout | 5xx, or `504 BACKEND_TIMEOUT`, or client `NETWORK_ERROR` | "Dashboard data unavailable" + code/status/message + Retry | No |
 | Empty database | `200` with `data.isEmpty: true` | Zeroed KPIs, empty notices on charts/tables/feed, explicit empty banner | Zeroes only |
-| Role lacks `admin.farms.read` | `200`; `recentFarms: []`, `recentFarmsTotal: 0` | Farm card permission notice; all other dashboard data still loads | Yes (no farm rows) |
+| Role lacks `platform.farms.read` | `200`; `recentFarms: []`, `recentFarmsTotal: 0` | Farm card permission notice; all other permitted dashboard data still loads | Yes (no farm rows) |
 | Successful refresh after failure | `200` | Error state cleared; live dashboard restored | Yes |
 | In-flight refresh / range change | Pending | Refresh button disabled/spinning; layout preserved | Yes (until new response) |
 | Request reordered by range switch | — | Older response discarded via `requestCounter` | Latest range only |
@@ -112,7 +116,7 @@ No unrendered field is replaced with fabricated UI values.
 
 | Capability | `SUPER_ADMIN` | `CONTENT_MANAGER` |
 | :--- | :--- | :--- |
-| `admin.dashboard.read` (all 6 dashboard endpoints + BFF dashboard) | Yes | Yes |
+| `platform.dashboard.read` (dashboard overview + BFF dashboard); other sections require their domain permissions | Yes | Yes (overview only; restricted sections skipped) |
 | `admin.farms.read` (`/farms` and recent farm rows) | Yes | No — request skipped by BFF; backend would return `403 ADMIN_PERMISSION_DENIED` |
 | Dashboard BFF payload | 200 with 8 KPIs, charts, health, 5 farms, 8 activities | 200 with 8 KPIs, charts, health, 0 farms/0 total, 8 activities |
-| Export JSON button | Visible | Visible (gated on `admin.dashboard.read`) |
+| Export JSON button | Visible | Visible (gated on `platform.dashboard.read`) |

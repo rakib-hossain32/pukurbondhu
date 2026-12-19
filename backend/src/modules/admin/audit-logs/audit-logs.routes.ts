@@ -14,7 +14,7 @@ export function createAdminAuditLogsRouter(): Router {
   router.get(
     "/",
     requireAdminAuth,
-    requireAdminPermission("admin.audit.read"),
+    requireAdminPermission("platform.audit.read"),
     validateQuery(ListAuditLogsQuerySchema),
     auditLogsController.list
   );

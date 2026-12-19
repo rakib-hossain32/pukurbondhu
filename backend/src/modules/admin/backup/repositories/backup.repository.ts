@@ -22,6 +22,20 @@ export class AdminBackupRepository {
     });
   }
 
+  findVerifiedCandidates(take: number) {
+    return getPrisma().backupRecord.findMany({
+      where: {
+        status: "VERIFIED",
+        completedAt: { not: null },
+        sizeBytes: { gt: 0n },
+        checksumSha256: { not: null },
+        provider: { not: "NONE" },
+      },
+      orderBy: { createdAt: "desc" },
+      take,
+    });
+  }
+
   createRecord(data: {
     backupType: string;
     provider: string;

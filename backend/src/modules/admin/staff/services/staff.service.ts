@@ -54,6 +54,7 @@ export class AdminStaffService {
     if (!role) {
       throw new NotFoundError("Specified admin role not found.");
     }
+    this.assertRoleWithinActorCeiling(role, actor);
 
     const created = await this.repo.createStaffAccount({
       email: body.email.trim().toLowerCase(),
@@ -101,6 +102,7 @@ export class AdminStaffService {
     if (!nextRole) {
       throw new NotFoundError("Specified admin role not found.");
     }
+    this.assertRoleWithinActorCeiling(nextRole, actor);
 
     const updated = await this.repo.withTransaction(async (tx) => {
       const nextAcc = await this.repo.updateStaffRoleTx(
@@ -145,6 +147,11 @@ export class AdminStaffService {
     if (!existing) {
       throw new NotFoundError("Admin staff account not found.");
     }
+    if (existing.role.code === "SUPER_ADMIN" && actor.roleCode !== "SUPER_ADMIN") {
+      throw new ForbiddenError(
+        "Only an existing SUPER_ADMIN may modify a SUPER_ADMIN account."
+      );
+    }
 
     const updated = await this.repo.withTransaction(async (tx) => {
       const acc = await this.repo.updateStaffStatusTx(
@@ -171,6 +178,24 @@ export class AdminStaffService {
     });
 
     return updated;
+  }
+
+  private assertRoleWithinActorCeiling(
+    role: {
+      code: AdminRoleCode;
+      permissions: Array<{ permission: { code: string } }>;
+    },
+    actor: AuthenticatedAdminUser
+  ): void {
+    const missingPermissions = role.permissions
+      .map((rolePermission) => rolePermission.permission.code)
+      .filter((permissionCode) => !actor.permissions.has(permissionCode));
+    if (missingPermissions.length > 0) {
+      throw new ForbiddenError(
+        "Administrator role exceeds the actor's permission ceiling.",
+        "ADMIN_ROLE_PRIVILEGE_CEILING"
+      );
+    }
   }
 }
 

@@ -65,18 +65,18 @@ No breaking contract change was required. No mobile API endpoint was modified.
 - **Sync:** `POST /sync/push`, `GET /sync/pull`
 
 ### Admin (`/api/v1/admin/*`)
-- **Auth:** `POST /auth/login`, `POST /auth/mfa/enroll`, `POST /auth/mfa/verify`, `GET /auth/me`, `GET /auth/sessions`, `POST /auth/logout`, `DELETE /auth/sessions/:sessionId`
-- **Dashboard (`admin.dashboard.read`):** `GET /dashboard/overview`, `/user-analytics`, `/farm-analytics`, `/subscription-analytics`, `/system-health`, `/recent-activities`
-- **Users (`admin.users.read` / `.manage`):** `GET /users`, `GET /users/deletion-requests`, `POST /users/deletion-requests/:requestId/decision`, `PATCH /users/:userId/status`
-- **Farms (`admin.farms.read` / `admin.support.manage` / `admin.farms.support_inspect`):** `GET /farms`, `POST /farms/:farmId/support-access-grants`, `GET /farms/:farmId/support-inspect`
-- **Subscriptions (`admin.subscriptions.read` / `.manage`):** `GET /subscriptions`, `PATCH /subscriptions/:farmId`
-- **Content (`admin.content.manage`):** `GET/POST /content/species`, `GET/POST /content/announcements`, `GET/POST /content/campaigns`, `POST /content/campaigns/:campaignId/dispatch`
-- **Support (`admin.support.manage`):** `GET/POST /support/tickets`, `GET/PATCH /support/tickets/:ticketId`, `POST /support/tickets/:ticketId/messages`
-- **Monitoring (`admin.monitoring.read`):** `GET /monitoring/overview?hours=1..168`
-- **Configuration (`admin.config.manage`):** `GET/PUT /configuration/flags`, `GET/PUT /configuration/settings`
-- **Staff (`admin.staff.manage`):** `GET /staff`, `GET /staff/roles`, `POST /staff`, `PATCH /staff/:adminId/role`, `PATCH /staff/:adminId/status`
-- **Audit logs (`admin.audit.read`):** `GET /audit-logs`
-- **Backup (`admin.backup.read` / `.manage`):** `GET /backup/status`, `GET /backup/history`, `POST /backup/trigger`
+- **Auth:** `POST /auth/login`, `POST /auth/mfa/enroll`, `POST /auth/mfa/verify`, `GET /auth/me`, `GET /auth/sessions`, `DELETE /auth/sessions`, `POST /auth/logout`, `POST /auth/step-up`, `POST /auth/password/change`, `DELETE /auth/sessions/:sessionId`
+- **Dashboard (`platform.dashboard.read` + domain read permissions):** `GET /dashboard/overview`, `/user-analytics`, `/farm-analytics`, `/subscription-analytics`, `/system-health`, `/recent-activities`
+- **Users (`platform.users.read` / `platform.users.suspend` / `platform.users.restore` / `platform.users.deletion.review`):** `GET /users`, `GET /users/deletion-requests`, `POST /users/deletion-requests/:requestId/decision`, `PATCH /users/:userId/status`
+- **Farms and support grants (`platform.farms.read` / `platform.support.grant.*` / `platform.support.inspect`):** `GET /farms`, `GET/POST /farms/:farmId/support-access-grants`, `POST /farms/:farmId/support-access-grants/:grantId/approve`, `POST /farms/:farmId/support-access-grants/:grantId/revoke`, `GET /farms/:farmId/support-inspect`
+- **Subscriptions (`platform.subscriptions.read` / `platform.subscriptions.manage` / `platform.billing.read`):** `GET /subscriptions`, `GET /subscriptions/:farmId`, `GET /subscriptions/:farmId/events`, `PATCH /subscriptions/:farmId`
+- **Content (`platform.content.read` / `platform.content.manage` / `platform.notifications.send`):** `GET/POST /content/species`, `GET/POST /content/announcements`, `GET/POST /content/campaigns`, `POST /content/campaigns/:campaignId/dispatch`
+- **Support (`platform.support.tickets.*`):** `GET/POST /support/tickets`, `GET/PATCH /support/tickets/:ticketId`, `POST /support/tickets/:ticketId/messages`
+- **Monitoring (`platform.monitoring.read`):** `GET /monitoring/overview?hours=1..168`
+- **Configuration (`platform.config.read` / `platform.config.manage`):** `GET/PUT /configuration/flags`, `GET/PUT /configuration/settings`
+- **Staff (`platform.staff.read` / `platform.staff.manage` / `platform.staff.roles.manage`):** `GET /staff`, `GET /staff/roles`, `POST /staff`, `PATCH /staff/:adminId/role`, `PATCH /staff/:adminId/status`
+- **Audit logs (`platform.audit.read` / `platform.audit.details.read`):** `GET /audit-logs`
+- **Backup (`platform.backup.read` / `platform.backup.manage`):** `GET /backup/status`, `GET /backup/history`, `POST /backup/trigger`
 
 ## 4. Compatibility Evidence
 

@@ -3,6 +3,8 @@
 **Schema:** `backend/prisma/schema.prisma` · **Engine:** PostgreSQL · **ORM:** Prisma 7.10.1  
 **Verified:** 2026-12-19 (AB-02 re-verification; original 2026-12-18) via `npm run prisma:validate` and Vitest + PGlite integration tests. AB-02 made no Prisma schema or migration changes.
 
+> **AB-04 migration update (2026-12-19):** AB-04 added `0004_ab04_platform_rbac` (support-grant status, requester/approver/revoker columns, separation CHECK constraints, indexes, and legacy-grant invalidation). Concurrent work added `0005_ab05_analytics_indexes` and `0006_ab07_billing_domain`; `tests/01` now includes `0006` and the full backend suite passes 77/77. See `docs/implementation/admin-console/AB-04_PLATFORM_RBAC_AUTHORIZATION_REPORT.md`.
+
 ## 1. Schema Inventory
 
 - **47 models**, **29 enums**, UUID primary keys, UTC timestamps, `NUMERIC(14,2)` money columns, explicit indexes on tenant/date/status paths.
